@@ -1,0 +1,626 @@
+\documentclass[12pt]{article}
+
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{setspace}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{float}
+\usepackage{longtable}
+\usepackage{listings}
+\usepackage{tikz}
+
+\usetikzlibrary{arrows.meta,positioning,fit,shapes.geometric}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  urlcolor=blue!60!black,
+  pdftitle={VeriML Final Project Report},
+  pdfauthor={Abdelrahman Ahmed}
+}
+
+\setstretch{1.5}
+\setlength{\headheight}{15pt}
+\setlist[itemize]{leftmargin=1.5em}
+\setlist[enumerate]{leftmargin=1.8em}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{VeriML Final Project Report}
+\rhead{EECE 571G}
+\cfoot{\thepage}
+
+\titleformat{\section}{\Large\bfseries}{\thesection.}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries}{\thesubsection}{0.6em}{}
+
+\lstset{
+  basicstyle=\ttfamily\small,
+  breaklines=true,
+  frame=single,
+  backgroundcolor=\color{black!2}
+}
+
+\begin{document}
+\pagenumbering{gobble}
+
+\begin{titlepage}
+    \centering
+    \vspace*{1.5cm}
+    {\LARGE \textbf{VeriML} \par}
+    \vspace{0.35cm}
+    {\Large Final Project Report \par}
+    \vspace{0.5cm}
+    {\large Verifiable AI Model Certification with On-Chain Attestation and NFT-Based Certification \par}
+    \vspace{1.4cm}
+
+    {\large EECE 571G Blockchain Software Engineering \par}
+    \vspace{0.2cm}
+    {\large The University of British Columbia \par}
+
+    \vspace{1.6cm}
+    {\large Prepared by \par}
+    \vspace{0.25cm}
+    {\Large Abdelrahman Ahmed \par}
+
+    \vfill
+    {\large Version 1.0 \par}
+    \vspace{0.2cm}
+    {\large \today \par}
+\end{titlepage}
+
+\clearpage
+\pagenumbering{roman}
+
+\begin{abstract}
+VeriML is a blockchain-based application for verifiable AI model certification. The project addresses a practical trust problem: AI evaluation claims are often presented through reports, dashboards, screenshots, or marketing statements that are difficult to audit independently and easy to reinterpret outside their original context. VeriML converts those evaluation claims into structured, cryptographically signed attestations and records them on-chain through a profile-based certification registry. If a model satisfies the required threshold, the system mints a portable NFT certificate representing the verified certification status.
+
+The implemented system combines Solidity smart contracts, a React/Web3 frontend, a Node.js backend, and a lightweight real AI evaluator built with PyTorch. The on-chain layer verifies EIP-712 signed attestations from authorized evaluators, stores score and tier data, and controls the lifecycle of certification. The off-chain layer generates evaluation bundles, report hashes, and signatures that are then posted to the blockchain. The frontend exposes the complete flow to end users: wallet connection, model submission, evaluation request, on-chain evaluation posting, and certification NFT minting.
+
+This report documents the motivation, architecture, implementation, testing, and evaluation of the VeriML course project. It explains the system design decisions, maps the implementation back to the Assignment 2 whitepaper, summarizes testing and gas evidence, and discusses limitations and future work. The result is a logically complete course-project MVP that demonstrates how blockchain can be used as a verification and trust layer for AI certification workflows.
+\end{abstract}
+
+\tableofcontents
+
+\clearpage
+\pagenumbering{arabic}
+
+\section{Introduction}
+
+Artificial intelligence systems are increasingly evaluated, compared, and procured using performance claims that matter to both technical and business stakeholders. Model providers publish accuracy numbers, robustness claims, calibration summaries, and benchmark rankings to persuade customers and collaborators that their systems are ready for use. In practice, however, many of these claims are distributed through formats that are not intrinsically verifiable. A benchmark result may be presented in a PDF, screenshot, or dashboard, but an external observer has limited assurance that the report was produced by an authorized evaluator, that it corresponds to the claimed model, and that it was not modified after generation.
+
+The central question behind VeriML is therefore simple: \emph{how can AI evaluation claims become more trustworthy without forcing all machine learning computation on-chain?} The project’s answer is to separate evaluation from verification. The expensive and domain-specific evaluation remains off-chain, while the trust-critical evidence is converted into a cryptographically signed attestation that can be verified and recorded on-chain. This makes the blockchain a trust anchor rather than a generic computation engine.
+
+VeriML was developed in the context of EECE 571G Blockchain Software Engineering as a course-project DApp. The broader project description expects teams to build a runnable blockchain application, set up the appropriate development environment, and eventually submit a final report and demo in addition to milestone deliverables. Earlier course milestones focused on the whitepaper and the prototype implementation. This final report consolidates the system into one coherent document that explains what the project is, how it works, what has been implemented, how it was tested, and what remains as future work.
+
+The current project is intentionally framed as a \textbf{verifiable AI certification protocol prototype}. It does not claim to solve every aspect of AI verification. In particular, it does not claim that all evaluation logic is performed on-chain, nor does it claim that full zero-knowledge proof verification for arbitrary AI inference has already been implemented. Instead, VeriML focuses on a narrower but immediately practical contribution: signed evaluator attestations, profile-based score recording, on-chain registry storage, and NFT-based portable certification.
+
+This scope choice is important. It keeps the system technically honest, implementable within course constraints, and aligned with the strengths of blockchain as an integrity and coordination layer. At the same time, it still addresses a real problem. In procurement, research comparison, model marketplaces, and internal governance workflows, it matters whether a model’s claimed evaluation state can be independently checked and whether the evaluator who produced the result is known and authorized.
+
+\section{Problem Context and Motivation}
+
+AI certification and benchmarking currently suffer from a credibility gap. Much of today’s trust in model performance depends on organizational reputation or informal norms rather than cryptographically verifiable evidence. This is especially problematic in settings where model quality has legal, economic, or operational consequences.
+
+\subsection{The core problem}
+
+The project begins with three observations.
+
+First, off-chain evaluation is unavoidable in realistic AI systems. Benchmarks, datasets, and domain-specific metrics are complex. Running that logic on-chain would be too expensive, too inflexible, and in many cases technically unnecessary. Second, evaluation artifacts are often distributed in formats that are difficult to audit independently. Third, once the report is separated from its generation process, there is room for misunderstanding, selective disclosure, or tampering.
+
+As a result, a verifier often cannot confidently answer the following questions:
+
+\begin{itemize}
+    \item Was this evaluation report produced by an authorized evaluator?
+    \item Does the report correspond to the submitted model and agreed profile?
+    \item Are the score breakdown and certification tier the same as the ones originally produced?
+    \item Can the certification state be checked in a machine-readable, tamper-evident way?
+\end{itemize}
+
+VeriML addresses these questions through a workflow in which the evaluation report is hashed, the resulting digest is signed under EIP-712 typed data, the signature is checked on-chain, and the resulting evaluation state is stored in a registry contract. If the system determines that the evaluation tier is certifiable, the submitter can mint a certification NFT.
+
+\subsection{Why blockchain is useful here}
+
+The project does not treat blockchain as a universal solution to AI evaluation. Instead, blockchain is used precisely where it creates value:
+
+\begin{itemize}
+    \item as an immutable record of evaluation state,
+    \item as a shared settlement layer for authorized evaluator claims,
+    \item as a coordination layer for submitters, evaluators, and viewers,
+    \item and as a portable trust substrate for NFT-based certification.
+\end{itemize}
+
+This means VeriML benefits from blockchain properties such as tamper-evidence, public verifiability, and shared state, without incorrectly forcing machine-learning computation into an environment where it does not belong.
+
+\subsection{Motivation for the course project}
+
+From a course-design perspective, VeriML is a strong fit for a blockchain software engineering class because it combines all the major required elements:
+
+\begin{itemize}
+    \item smart contracts with state transitions and access control,
+    \item unit tests with meaningful success and failure cases,
+    \item a React/Web3 frontend,
+    \item a runnable local deployment pipeline,
+    \item a coherent application idea grounded in a real use case,
+    \item and written deliverables that connect design claims to implementation.
+\end{itemize}
+
+The project also creates a natural bridge between blockchain engineering and AI systems, which makes it both technically interesting and relevant to current computing trends.
+
+\section{Project Objectives and Scope}
+
+The main objective of VeriML is to build a functional prototype for verifiable AI model certification. That objective can be broken down into several more specific goals.
+
+\subsection{Primary goals}
+
+The project aims to:
+
+\begin{enumerate}
+    \item allow a user to register model metadata on-chain,
+    \item generate an off-chain evaluation report under a known profile,
+    \item sign the evaluation bundle using an authorized evaluator key,
+    \item verify that attestation on-chain,
+    \item store the resulting score and certification state in a registry,
+    \item and mint a portable certification NFT if the model qualifies.
+\end{enumerate}
+
+The implementation must be runnable, testable, and demonstrable within local development tooling suitable for the course.
+
+\subsection{In-scope functionality}
+
+The current prototype includes:
+
+\begin{itemize}
+    \item one main registry contract for model lifecycle management,
+    \item one verifier contract for evaluator authorization and EIP-712 signature checks,
+    \item one NFT contract for portable certification,
+    \item a backend evaluator service and HTTP server,
+    \item a React/Vite frontend for the end-to-end user workflow,
+    \item local deployment scripts,
+    \item and unit tests for both the contracts and evaluator logic.
+\end{itemize}
+
+The evaluator path has been strengthened beyond a pure mock. A small real AI evaluation module built in PyTorch produces measurable accuracy, robustness, and calibration outputs, which are then packaged into the on-chain certification flow.
+
+\subsection{Out-of-scope functionality}
+
+Several ideas were intentionally excluded from the MVP even though they are related to the broader project direction.
+
+These include:
+
+\begin{itemize}
+    \item generalized zkML inference proof verification,
+    \item decentralized evaluator marketplaces,
+    \item a production-grade ERC20 token implementation,
+    \item enterprise-grade authentication and user management,
+    \item and large-scale marketplace integration.
+\end{itemize}
+
+These items are treated as future work or ecosystem extensions rather than part of the current prototype. This makes the implemented project more realistic and avoids over-claiming beyond what the repository actually contains.
+
+\section{Requirements and Use Cases}
+
+The project is designed around one primary use case and several supporting system requirements.
+
+\subsection{Primary use case}
+
+The main user journey is:
+
+\begin{enumerate}
+    \item a user connects a wallet,
+    \item submits a model by recording metadata and model URIs on-chain,
+    \item requests evaluation from the backend service,
+    \item receives a report bundle containing scores, report JSON, hash, signature, and tier,
+    \item posts that evaluation to the registry contract,
+    \item and, if eligible, mints a certification NFT.
+\end{enumerate}
+
+At the end of the flow, the registry stores the certified state, and the user can inspect the on-chain record and token ID.
+
+\subsection{Functional requirements}
+
+\begin{table}[H]
+\centering
+\caption{Core functional requirements}
+\begin{tabularx}{\textwidth}{>{\bfseries}p{2.1cm}X}
+\toprule
+ID & Requirement \\
+\midrule
+FR1 & The system shall allow a user to submit model metadata and model URI on-chain. \\
+FR2 & The system shall generate an evaluation report, score bundle, and attestation for a submitted model. \\
+FR3 & The system shall verify evaluator signatures against an allowlist on-chain. \\
+FR4 & The system shall store evaluation hash, scores, tier, nonce, and status in the registry. \\
+FR5 & The system shall allow certification minting only after a valid certifiable evaluation. \\
+FR6 & The frontend shall expose the entire user workflow from submission to certification inspection. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Non-functional requirements}
+
+The project also depends on several non-functional goals:
+
+\begin{itemize}
+    \item \textbf{feasibility:} the system must remain implementable within course scope,
+    \item \textbf{clarity:} the workflow must be easy to explain in report and demo form,
+    \item \textbf{testability:} the main flows and failure cases must be reproducible under unit tests,
+    \item \textbf{modularity:} off-chain evaluation logic should evolve independently of the registry,
+    \item and \textbf{honest scope:} the system should not claim capabilities that are not actually present.
+\end{itemize}
+
+\section{System Architecture}
+
+VeriML is organized around a hybrid architecture that deliberately splits responsibilities between off-chain evaluation and on-chain verification.
+
+\subsection{Architecture overview}
+
+The system has four major layers:
+
+\begin{itemize}
+    \item the React/Web3 frontend,
+    \item the Node.js backend and evaluator modules,
+    \item the Solidity contract layer,
+    \item and local configuration and deployment scripts.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw, rounded corners, minimum width=3.2cm, minimum height=1.1cm, align=center, fill=blue!5},
+  arrow/.style={-{Latex[length=3mm]}, thick},
+  node distance=1.5cm and 2.0cm
+]
+\node[box] (user) {User / Wallet};
+\node[box, below=of user] (front) {React Frontend};
+\node[box, below left=of front] (backend) {Backend API \& Evaluator};
+\node[box, below right=of front] (chain) {Smart Contracts};
+\node[box, below=of chain] (nft) {Certification NFT State};
+
+\draw[arrow] (user) -- (front);
+\draw[arrow] (front) -- node[midway,left]{evaluation request} (backend);
+\draw[arrow] (front) -- node[midway,right]{transactions} (chain);
+\draw[arrow] (backend) -- node[midway,below]{signed evaluation bundle} (chain);
+\draw[arrow] (chain) -- (nft);
+\end{tikzpicture}
+\caption{High-level VeriML system architecture}
+\end{figure}
+
+\subsection{Why the hybrid model matters}
+
+The hybrid model is one of the most important design decisions in the project. Evaluation remains off-chain because it is domain-specific and computationally flexible, while the blockchain stores and verifies the trust-critical outputs. This lets the project remain practical and efficient while still using blockchain meaningfully.
+
+The architectural separation also improves maintainability. The evaluator can be upgraded, replaced, or extended to new profiles without redesigning the registry contract. Similarly, the frontend can evolve independently of the core attestation logic, as long as the contract interface remains stable.
+
+\section{Smart Contract Design}
+
+The smart-contract system is the core of the VeriML trust model. Each contract has a distinct responsibility, and the combination of the three produces the overall certification workflow.
+
+\subsection{EvaluatorVerifier contract}
+
+The \texttt{EvaluatorVerifier} contract is responsible for evaluator authorization and EIP-712 signature validation. It stores the owner-controlled allowlist of evaluators and exposes functions for computing the domain separator, hashing an attestation, recovering the signer, and verifying that the signer is authorized.
+
+This design has several advantages.
+
+First, it keeps signature logic centralized and reusable. Second, it makes authorization explicit, which is important because the registry should not accept arbitrary off-chain claims. Third, it keeps the logic auditable: the verifier performs a narrow and understandable role rather than absorbing unrelated application state.
+
+The contract also implements several safeguards, including:
+
+\begin{itemize}
+    \item owner-based administrative control of the allowlist,
+    \item validation of signature length,
+    \item validation of the ECDSA \texttt{v} and \texttt{s} values,
+    \item and rejection of recovered zero addresses.
+\end{itemize}
+
+These checks are not sufficient for production hardening in every possible scenario, but they are appropriate for a course-scoped prototype and demonstrate good engineering discipline.
+
+\subsection{ModelRegistry contract}
+
+The \texttt{ModelRegistry} contract is the main application contract and stores the lifecycle of each model. A model begins in the \texttt{SUBMITTED} state. After a valid attestation is posted, it moves to \texttt{EVALUATED}. If the model is certifiable and a certificate is minted, it moves to \texttt{CERTIFIED}.
+
+The registry stores:
+
+\begin{itemize}
+    \item submitter address,
+    \item metadata URI,
+    \item model URI,
+    \item profile ID and profile specification hash,
+    \item evaluation hash,
+    \item score breakdown,
+    \item certification tier,
+    \item current nonce,
+    \item evaluation timestamp,
+    \item and NFT token ID if one exists.
+\end{itemize}
+
+The nonce field is particularly important because it provides replay protection. Once an attestation is accepted, the nonce increments. This means the same signature cannot simply be replayed indefinitely.
+
+The contract also enforces time validity through an attestation deadline. Together, nonce and deadline provide a reasonable minimum defense against stale or replayed submissions.
+
+\subsection{CertificationNFT contract}
+
+The \texttt{CertificationNFT} contract is a lightweight ERC-721-style implementation. Its purpose is not speculative trading, but portability and visibility. A successful certification result becomes a transferable on-chain asset that can be displayed or referenced outside the registry interface itself.
+
+Only the registry may mint new certificates. This protects the meaning of the token and ensures that the NFT remains a consequence of the certification workflow rather than a freely mintable badge.
+
+\subsection{Contract interaction summary}
+
+\begin{table}[H]
+\centering
+\caption{Contract responsibilities and interactions}
+\begin{tabularx}{\textwidth}{>{\bfseries}p{3.6cm}X}
+\toprule
+Contract & Role in the system \\
+\midrule
+\texttt{EvaluatorVerifier.sol} & Maintains evaluator allowlist and verifies EIP-712 signed attestations \\
+\texttt{ModelRegistry.sol} & Stores model records, accepts verified evaluations, controls lifecycle state, and initiates certification \\
+\texttt{CertificationNFT.sol} & Represents portable certification status through restricted NFT minting \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Backend, Evaluator, and Frontend Implementation}
+
+The off-chain portion of the system is implemented in JavaScript and Python.
+
+\subsection{Backend server}
+
+The file \texttt{backend/server.js} acts as both a lightweight API server and a static file server for the built frontend. It exposes endpoints for health checking, app configuration, and evaluation. The server reads deployed contract addresses and configuration from local JSON files written by the deployment script.
+
+When the frontend requests an evaluation bundle, the server queries the registry, derives the current model state, builds the evaluator wallet, invokes the evaluation bundle generator, and writes an artifact record to the backend artifacts directory. This gives the project a concrete bridge from on-chain state to off-chain evaluation and back again.
+
+\subsection{Evaluator logic}
+
+The file \texttt{backend/evaluator.js} is responsible for converting evaluation outputs into a signed EIP-712 bundle. It loads the evaluation profile, computes stable JSON hashes, runs the Python evaluator, derives the tier, constructs the typed-data domain and message, and signs the result with the evaluator wallet.
+
+The file \texttt{backend/ml\_real\_evaluator.py} is where the current real AI evaluation happens. The evaluator builds a lightweight text classifier and measures three important metrics:
+
+\begin{itemize}
+    \item \textbf{accuracy}, computed on a held-out synthetic sentiment benchmark,
+    \item \textbf{robustness}, measured by deterministic typo perturbation,
+    \item \textbf{calibration goodness}, computed as one minus expected calibration error.
+\end{itemize}
+
+The evaluator produces a structured JSON report and corresponding artifact paths. This output is then signed and passed into the contract layer.
+
+\subsection{Frontend}
+
+The frontend is implemented as a React/Vite application in \texttt{frontend/src/App.jsx}. It provides the user-visible journey of the system:
+
+\begin{itemize}
+    \item wallet connection,
+    \item switching to the Hardhat local network,
+    \item model submission,
+    \item evaluation request,
+    \item on-chain posting of the evaluation,
+    \item NFT minting,
+    \item and status refresh.
+\end{itemize}
+
+The interface is intentionally simple and directly aligned with the main demo path. This makes the system easier to test, easier to explain, and more reliable during a live or recorded presentation.
+
+\section{Development Environment and Deployment Workflow}
+
+The project uses the environment expected by the course description: Hardhat, React, and Web3. The main project dependencies are managed through \texttt{package.json} at the repository root and a separate \texttt{frontend/package.json} for the React application.
+
+\subsection{Main technologies}
+
+\begin{itemize}
+    \item \textbf{Solidity} for smart contracts,
+    \item \textbf{Hardhat} for compilation, testing, deployment, and local development,
+    \item \textbf{Ethers.js} for contract interaction,
+    \item \textbf{React + Vite} for the frontend,
+    \item \textbf{Node.js} for the backend API,
+    \item and \textbf{Python + PyTorch} for the evaluator.
+\end{itemize}
+
+\subsection{Deployment and run commands}
+
+The project is designed to run locally with three main steps:
+
+\begin{enumerate}
+    \item start the local blockchain,
+    \item deploy the contracts,
+    \item run the application server.
+\end{enumerate}
+
+The key commands are:
+
+\begin{lstlisting}
+npm install
+npm install --prefix frontend
+npm run build
+npm test
+npm run node
+npm run deploy
+npm run app
+\end{lstlisting}
+
+The deployment script \texttt{scripts/deploy.ts} writes both frontend and backend configuration files. This lets the system remain synchronized about addresses, network information, and evaluator configuration.
+
+\section{Testing and Validation}
+
+Testing is one of the strongest parts of the current repository. The project includes both smart-contract tests and evaluator tests, with meaningful success and failure cases.
+
+\subsection{Contract tests}
+
+The contract tests cover the expected main workflow:
+
+\begin{enumerate}
+    \item submit model,
+    \item post signed evaluation,
+    \item mint certification NFT.
+\end{enumerate}
+
+They also cover several important negative cases:
+
+\begin{itemize}
+    \item expired attestations,
+    \item unauthorized evaluator signatures,
+    \item replay attempts using stale nonce,
+    \item and attempts to mint a certificate for a non-certifiable model.
+\end{itemize}
+
+This is important because Assignment 3 and the full project both emphasize not only successful flows, but also failure behavior and invalid access patterns.
+
+\subsection{Evaluator tests}
+
+The evaluator tests verify that profile identifiers remain deterministic and that the real AI evaluator produces a valid bundle with a correct report structure, signature, artifact references, and sufficiently strong metrics.
+
+These tests reduce the risk that the backend and evaluator contract integration diverge over time.
+
+\subsection{Recorded test evidence}
+
+The latest test output is saved in \texttt{docs/assignment3\_test\_output.txt}. The recorded result shows seven passing tests, covering both evaluator and end-to-end contract behavior.
+
+\begin{table}[H]
+\centering
+\caption{Summary of test coverage}
+\begin{tabularx}{\textwidth}{>{\bfseries}p{4.2cm}X}
+\toprule
+Test area & Coverage summary \\
+\midrule
+Main workflow & Submit, evaluate, and mint flow succeeds end-to-end \\
+Authorization & Unauthorized evaluator signatures are rejected \\
+Expiry handling & Expired attestations are rejected \\
+Replay protection & Reusing a stale nonce is rejected \\
+Eligibility logic & NFT minting fails when the evaluation tier is not certifiable \\
+Evaluator correctness & AI evaluator generates deterministic profile IDs and valid bundle artifacts \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Experimental Results and Evidence}
+
+The project also includes compact experimental evidence for both off-chain evaluation and on-chain execution cost.
+
+\subsection{AI evaluation metrics}
+
+The current evaluator produces strong metrics on the embedded synthetic sentiment benchmark. The latest recorded evidence shows:
+
+\begin{itemize}
+    \item accuracy = 1.0000,
+    \item robustness = 0.9937,
+    \item calibration goodness = 0.8794,
+    \item overall score = 0.9737,
+    \item tier = \texttt{GOLD}.
+\end{itemize}
+
+While this benchmark is still small and synthetic, it is sufficient to demonstrate a real scoring pipeline rather than a purely hard-coded mock.
+
+\subsection{Gas metrics}
+
+Gas evidence was generated and stored in \texttt{docs/assignment3\_gas\_metrics.json}. The measurement script is \texttt{scripts/assignment3\_gas\_report.js}. The recorded values are shown in Table~\ref{tab:gas}.
+
+\begin{table}[H]
+\centering
+\caption{Main on-chain gas usage measurements}
+\label{tab:gas}
+\begin{tabular}{lr}
+\toprule
+Operation & Gas used \\
+\midrule
+\texttt{submitModel} & 101,102 \\
+\texttt{postEvaluation} & 198,973 \\
+\texttt{mintCertification} & 111,593 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+These measurements are useful because they show that the end-to-end on-chain workflow is not only logically correct, but also measurable and reportable.
+
+\subsection{Observed performance}
+
+The local system is responsive enough for a course demo. Testing completes within seconds, the frontend builds successfully, and the evaluator produces output quickly enough to be demonstrated live. This makes the prototype suitable for a recorded demonstration workflow.
+
+\section{Security Considerations}
+
+Security in VeriML is handled at the level appropriate for a course-project prototype. Several safeguards are already present.
+
+\subsection{Implemented safeguards}
+
+\begin{itemize}
+    \item \textbf{Evaluator allowlist:} only authorized evaluators may produce accepted attestations.
+    \item \textbf{EIP-712 typed data:} signatures are bound to the contract and chain context.
+    \item \textbf{Replay protection:} the registry nonce invalidates reused attestations.
+    \item \textbf{Deadline checks:} expired attestations are rejected.
+    \item \textbf{Restricted NFT minting:} only the registry can mint certificates.
+    \item \textbf{Input validation:} zero addresses and malformed signatures are rejected where applicable.
+\end{itemize}
+
+\subsection{Remaining limitations}
+
+The current system still has important limitations.
+
+It depends on trusted evaluators rather than trustless proof systems. It does not verify arbitrary AI inference on-chain. It does not implement a full token economy. It does not include marketplace-scale access control, advanced privacy guarantees, or production-grade operational hardening.
+
+These limitations are acceptable in a course prototype as long as they are described honestly. The key success criterion is not full production completeness, but a coherent and functional design that matches the whitepaper and demonstrates real blockchain engineering.
+
+\section{Project Alignment with Course Milestones}
+
+The project evolved through distinct phases that map directly to the course structure.
+
+\subsection{Assignment 2 alignment}
+
+Assignment 2 required a whitepaper describing the project’s market motivation, tokenomics, roadmap, and broader design. That deliverable was completed as \texttt{docs/VeriML\_Assignment2\_Whitepaper.pdf}. The implementation in the repository was then kept aligned with the strongest realistic version of that narrative: verifiable AI certification through on-chain attestation and NFT-based certification.
+
+\subsection{Assignment 3 alignment}
+
+Assignment 3 required smart contract implementation, unit testing, dApp wireframe, and brief technical documentation. Those items now exist as:
+
+\begin{itemize}
+    \item contract source code in \texttt{contracts/},
+    \item tests in \texttt{test/},
+    \item wireframe PDF in \texttt{docs/VeriML\_Assignment3\_Wireframe.pdf},
+    \item technical note PDF in \texttt{docs/VeriML\_Assignment3\_Technical\_Note.pdf},
+    \item test evidence and gas evidence in the \texttt{docs/} directory.
+\end{itemize}
+
+\subsection{Final project status}
+
+At the time of this report, the core implementation, Assignment 2 whitepaper, and Assignment 3 package are all in place. The remaining work for a complete end-of-term submission is primarily final-report packaging and demo recording. That means the project is in a mature prototype state rather than an early design-only state.
+
+\section{Lessons Learned}
+
+Several important engineering lessons emerged during the project.
+
+First, the most useful blockchain applications are often the ones that use on-chain state selectively rather than trying to force all application logic into the EVM. VeriML works because it places the blockchain at the verification boundary, not at the center of every computation.
+
+Second, honest scope management is critical. The project became stronger once it was framed clearly as a signed-attestation certification system rather than as a fully implemented zkML platform. This improved both the design quality and the credibility of the final deliverables.
+
+Third, testing matters not only for correctness but also for storytelling. The presence of meaningful negative cases gives the project a stronger engineering profile and makes the demo more convincing.
+
+Fourth, coupling a small real AI evaluator to the blockchain flow improved the overall project significantly. Even though the evaluator is intentionally simple, it demonstrates that the system is not just a contract shell with arbitrary constants.
+
+\section{Future Work}
+
+Several promising extensions remain for future work.
+
+\begin{itemize}
+    \item \textbf{Additional evaluation profiles:} extend beyond text classification to other AI tasks.
+    \item \textbf{Evaluator staking and governance:} connect evaluator trust and protocol governance to a token model.
+    \item \textbf{Marketplace integration:} expose registry and NFT trust signals in a model marketplace interface.
+    \item \textbf{Stronger cryptographic verification:} explore zero-knowledge or proof-based evaluation claims where technically feasible.
+    \item \textbf{Enterprise workflows:} add audit dashboards, internal reviewer roles, and richer reporting tools.
+\end{itemize}
+
+These directions are natural continuations of the current architecture. The current project already establishes the separation between off-chain evaluation and on-chain verification that such extensions would likely preserve.
+
+\section{Conclusion}
+
+VeriML demonstrates that a blockchain-based certification protocol for AI evaluation can be implemented as a coherent, testable, and user-facing DApp within course scope. The project includes three interacting contracts, a backend evaluator path, a React/Web3 frontend, deployment scripts, passing unit tests, and supporting written artifacts. Most importantly, the implementation aligns with the whitepaper’s central promise: evaluation claims become tamper-evident, verifier-backed, and portable rather than merely declarative.
+
+The project does not claim to solve every problem in AI trust. Instead, it focuses on a narrower and more defensible contribution: authorized evaluators produce structured reports, those reports are hashed and signed, the blockchain verifies and stores the result, and the user may mint a portable certificate when the model qualifies. This design choice keeps the project practical and honest while still demonstrating meaningful blockchain engineering.
+
+As a course project, VeriML succeeds because it is more than an idea and more than a contract skeleton. It is a working prototype with a clear user flow, measurable behavior, and a coherent architecture. It therefore provides a strong foundation for both the final course presentation and any future research or product development built on top of verifiable AI certification.
+
+\end{document}

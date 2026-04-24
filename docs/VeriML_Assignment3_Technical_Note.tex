@@ -1,0 +1,317 @@
+\documentclass[12pt]{article}
+
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{setspace}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{float}
+\usepackage{listings}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  urlcolor=blue!60!black,
+  pdftitle={VeriML Assignment 3 Technical Note},
+  pdfauthor={Abdelrahman Ahmed}
+}
+
+\setstretch{1.12}
+\setlength{\headheight}{15pt}
+\setlist[itemize]{leftmargin=1.5em}
+\setlist[enumerate]{leftmargin=1.8em}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{VeriML Assignment 3}
+\rhead{Technical Note}
+\cfoot{\thepage}
+
+\titleformat{\section}{\Large\bfseries}{\thesection.}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries}{\thesubsection}{0.6em}{}
+
+\lstset{
+  basicstyle=\ttfamily\small,
+  breaklines=true,
+  frame=single,
+  backgroundcolor=\color{black!2}
+}
+
+\begin{document}
+\pagenumbering{gobble}
+
+\begin{titlepage}
+    \centering
+    \vspace*{1.2cm}
+    {\LARGE \textbf{VeriML} \par}
+    \vspace{0.35cm}
+    {\Large Assignment 3 Technical Note \par}
+    \vspace{0.35cm}
+    {\large Smart Contract Implementation, Unit Testing, and dApp Wireframe \par}
+    \vspace{1.3cm}
+
+    {\large EECE 571G Blockchain Software Engineering \par}
+    \vspace{0.2cm}
+    {\large The University of British Columbia \par}
+
+    \vspace{1.4cm}
+    {\large Prepared by \par}
+    \vspace{0.25cm}
+    {\Large Abdelrahman Ahmed \par}
+
+    \vfill
+    {\large Version 1.0 \par}
+    \vspace{0.2cm}
+    {\large \today \par}
+\end{titlepage}
+
+\clearpage
+\pagenumbering{arabic}
+
+\section{Overview}
+
+This document is the brief technical note for \textbf{Assignment 3} of the VeriML project. Assignment 3 asks students to translate the Assignment 2 white paper into an implementable prototype by providing smart contract code, executable unit tests, a dApp wireframe, and short technical documentation. This submission focuses on the current implemented VeriML MVP: a verifiable AI model certification workflow based on off-chain evaluation, EIP-712 signed attestations, on-chain verification, and NFT-based certification.
+
+The implementation is intentionally scoped as a logical and testable prototype rather than a production-ready protocol. The current system is designed to prove that the white-paper vision can be expressed in working contracts, validated through tests, and communicated through a usable front-end flow.
+
+\section{White Paper Alignment and Design Logic}
+
+The Assignment 2 white paper describes VeriML as a blockchain-based certification system for AI model evaluation claims. The implementation aligns with that vision through four concrete design choices:
+
+\begin{enumerate}
+    \item \textbf{Off-chain evaluation with structured reporting.} The evaluator service produces a structured evaluation report and derives a stable report hash.
+    \item \textbf{Cryptographic attestation.} The evaluator signs the evaluation result using EIP-712 typed data so that the claim can be verified on-chain.
+    \item \textbf{On-chain registry and status transitions.} The registry contract stores model metadata, evaluation state, tier, and certification status.
+    \item \textbf{Portable certification.} Eligible models receive an NFT certificate that represents the verified certification outcome.
+\end{enumerate}
+
+This preserves the core white-paper promise: model certification is not just displayed, but anchored in a tamper-evident and verifiable blockchain workflow.
+
+\begin{table}[H]
+\centering
+\caption{White paper features mapped to implementation}
+\begin{tabularx}{\textwidth}{>{\bfseries}p{4.0cm}X}
+\toprule
+White paper feature & Implemented system component \\
+\midrule
+Verifiable evaluation registry & \texttt{ModelRegistry.sol} stores report hash, scores, tier, and status \\
+Authorized evaluator model & \texttt{EvaluatorVerifier.sol} maintains evaluator allowlist and signature checks \\
+Tamper-evident attestation & EIP-712 signing in backend evaluator and signature verification on-chain \\
+Portable certificate & \texttt{CertificationNFT.sol} mints certification NFTs for eligible models \\
+ERC20 token model & \texttt{VeriMLToken.sol} implements the capped VML token and white-paper allocation model \\
+Front-end user journey & React dApp supports submit, evaluate, post evaluation, and mint workflow \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Contract Architecture}
+
+The VeriML MVP now uses four core contracts.
+
+\subsection{ModelRegistry.sol}
+
+\texttt{ModelRegistry.sol} is the main application contract. It stores submitted model records and manages the lifecycle of certification.
+
+Its responsibilities are:
+\begin{itemize}
+    \item accept model submissions through \texttt{submitModel}
+    \item validate signed evaluation attestations through \texttt{postEvaluation}
+    \item store profile identity, report hash, score breakdown, tier, nonce, and status
+    \item mint the certification NFT for eligible models through \texttt{mintCertification}
+    \item expose summary state through \texttt{getModelSummary}
+\end{itemize}
+
+The contract implements the state transitions \texttt{SUBMITTED -> EVALUATED -> CERTIFIED}. It also enforces deadline checks and nonce-based replay protection.
+
+\subsection{EvaluatorVerifier.sol}
+
+\texttt{EvaluatorVerifier.sol} is responsible for verification of evaluator attestations. It contains:
+\begin{itemize}
+    \item an evaluator allowlist controlled by the owner
+    \item EIP-712 domain separation and typed-data hashing
+    \item low-level signature recovery and authorization checks
+\end{itemize}
+
+This separation keeps evaluator verification logic modular and easy to reason about during testing.
+
+\subsection{CertificationNFT.sol}
+
+\texttt{CertificationNFT.sol} is a lightweight ERC-721 style NFT contract with restricted minting. Only the registry may mint certificates. This contract provides the portable certification layer promised by the white paper.
+
+\subsection{VeriMLToken.sol}
+
+\texttt{VeriMLToken.sol} is a fixed-supply ERC20 contract implementing the proposed VML ecosystem token from the white paper. The contract mints a total supply of one billion tokens and distributes them at deployment according to the allocation model described in the white paper: community, treasury, team, evaluator incentives, research grants, strategic partners, and liquidity.
+
+This contract is not required by the core certification flow of the current MVP, but including it in the Assignment 3 package makes the implementation more closely aligned with the white paper’s token-model claims. It also demonstrates that the tokenomics section was not only described conceptually, but expressed in code as a concrete on-chain asset model.
+
+\section{Backend and Evaluator Logic}
+
+The backend contains two important modules.
+
+\begin{itemize}
+    \item \texttt{backend/server.js} provides the local API and static serving layer for the dApp.
+    \item \texttt{backend/evaluator.js} prepares the report hash, typed-data message, signature, and integration with the Python evaluator.
+\end{itemize}
+
+The current AI path is not a pure mock anymore. The file \texttt{backend/ml\_real\_evaluator.py} runs a tiny real text classification evaluator built with PyTorch. It trains a small classifier on an embedded synthetic sentiment benchmark and measures:
+
+\begin{itemize}
+    \item accuracy
+    \item robustness under typo injection
+    \item calibration using ECE-based goodness
+\end{itemize}
+
+These metrics are converted into basis points and signed as part of the EIP-712 evaluation bundle.
+
+In the latest evaluation run used for project evidence, the evaluator produced:
+
+\begin{itemize}
+    \item accuracy = 1.0000
+    \item robustness = 0.9937
+    \item calibration goodness = 0.8794
+    \item overall score = 0.9737
+    \item resulting tier = \texttt{GOLD}
+\end{itemize}
+
+This means the current MVP now contains a small but real AI evaluation step instead of only a deterministic placeholder.
+
+\section{Unit Testing and Validation}
+
+The project uses \textbf{Hardhat} for contract testing. The current unit tests validate the main happy path plus important negative cases.
+
+\subsection{Smart Contract Tests}
+
+The file \texttt{test/veriml.spec.ts} covers:
+\begin{itemize}
+    \item successful submit \textrightarrow{} evaluate \textrightarrow{} mint flow
+    \item expired attestation rejection
+    \item unauthorized evaluator rejection
+    \item replay rejection through nonce mismatch
+    \item refusal to mint when the tier is \texttt{NONE}
+\end{itemize}
+
+\subsection{Evaluator Tests}
+
+The file \texttt{test/evaluator.spec.ts} validates:
+\begin{itemize}
+    \item deterministic profile identifiers
+    \item successful creation of a real AI evaluation bundle
+    \item real report mode, model metadata, metrics, tier, signature, and artifact paths
+\end{itemize}
+
+\subsection{Current Test Evidence}
+
+The latest recorded output is stored in:
+
+\begin{itemize}
+    \item \texttt{docs/assignment3\_test\_output.txt}
+    \item \texttt{docs/assignment3\_gas\_metrics.json}
+\end{itemize}
+
+The most recent result shows:
+
+\begin{quote}
+7 passing tests with successful validation of the evaluator and the full contract workflow.
+\end{quote}
+
+The test command used is:
+
+\begin{lstlisting}
+npm test
+\end{lstlisting}
+
+The current gas-measurement script is stored in \texttt{scripts/assignment3\_gas\_report.js}. The latest recorded gas evidence shows:
+
+\begin{itemize}
+    \item \texttt{submitModel}: 101,102 gas
+    \item \texttt{postEvaluation}: 198,973 gas
+    \item \texttt{mintCertification}: 111,593 gas
+\end{itemize}
+
+These values provide a concise implementation-level validation that the main on-chain flow is not only correct under tests, but also measurable for report and demo purposes.
+
+\section{Build, Run, and Deployment Instructions}
+
+The project is organized to run locally with Hardhat, React/Vite, Node.js, and Python.
+
+\subsection{Dependencies and Assumptions}
+
+Main tooling and dependencies:
+\begin{itemize}
+    \item Hardhat for Solidity compilation and testing
+    \item Solidity compiler target 0.8.24 with optimizer and viaIR enabled
+    \item OpenZeppelin contracts for ERC20 support
+    \item React + Vite for the dApp frontend
+    \item Ethers.js for wallet and contract interaction
+    \item Python 3 + PyTorch for the tiny AI evaluator
+\end{itemize}
+
+The project assumes local execution on a Hardhat node and a MetaMask-connected browser for the front-end workflow.
+
+\subsection{Commands}
+
+Install and build:
+\begin{lstlisting}
+npm install
+npm install --prefix frontend
+npm run build
+npm test
+\end{lstlisting}
+
+Run the local dApp flow:
+\begin{lstlisting}
+npm run node
+npm run deploy
+npm run app
+\end{lstlisting}
+
+Open the frontend at:
+\begin{lstlisting}
+http://127.0.0.1:8080
+\end{lstlisting}
+
+\section{Wireframe Interpretation}
+
+The wireframe is delivered separately and shows the main end-to-end journey:
+
+\begin{enumerate}
+    \item wallet connection and local network selection
+    \item model submission
+    \item evaluation generation
+    \item posting the signed evaluation on-chain
+    \item minting the certification NFT
+    \item reading final on-chain status and score summary
+\end{enumerate}
+
+This matches the implemented React frontend and demonstrates that the user flow is not only conceptual, but directly connected to the running system.
+
+\section{Assignment 3 Deliverable Summary}
+
+This Assignment 3 package contains:
+
+\begin{itemize}
+    \item smart contract source code in \texttt{contracts/}
+    \item unit test code in \texttt{test/}
+    \item front-end wireframe deliverable in PDF form
+    \item this technical note describing setup, testing, and design logic
+    \item evidence of test execution in \texttt{docs/assignment3\_test\_output.txt}
+    \item gas evidence in \texttt{docs/assignment3\_gas\_metrics.json}
+\end{itemize}
+
+Most importantly, the implementation remains logically consistent with the Assignment 2 white paper. The registry-verifier-NFT design, the certification logic, and the user-facing dApp flow are all direct realizations of the project concept described in the white paper.
+
+\section{Conclusion}
+
+VeriML satisfies the intent of Assignment 3 by showing that the project is not only described conceptually, but also implemented as a coherent and testable prototype. The contracts compile, the unit tests validate the main system behavior, the frontend provides a usable workflow, and the wireframe clearly communicates the user journey. While the current implementation is still a course-project MVP rather than a production deployment, it is logically complete, demonstrably functional, and strongly aligned with the Assignment 2 design rationale.
+
+\end{document}

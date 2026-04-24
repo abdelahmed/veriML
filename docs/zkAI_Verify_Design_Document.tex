@@ -1,0 +1,71 @@
+\documentclass[11pt]{article}
+
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{lmodern}
+\else
+  \usepackage{fontspec}
+  \setmainfont{Times New Roman}
+  \setmonofont{Menlo}
+\fi
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{setspace}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage[hybrid]{markdown}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue,
+  urlcolor=blue,
+  pdftitle={zkAI Verify: Implementation Design Document},
+  pdfauthor={EECE 571G Course Project Team}
+}
+
+\setstretch{1.1}
+\setlist[itemize]{leftmargin=1.5em}
+\setlist[enumerate]{leftmargin=1.8em}
+\setlength{\headheight}{14pt}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{zkAI Verify Design Document}
+\rhead{EECE 571G}
+\cfoot{\thepage}
+
+\titleformat{\section}{\Large\bfseries}{\thesection}{0.75em}{}
+\titleformat{\subsection}{\large\bfseries}{\thesubsection}{0.75em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries}{\thesubsubsection}{0.75em}{}
+
+\begin{document}
+
+\pagenumbering{gobble}
+
+\begin{titlepage}
+    \centering
+    {\LARGE \textbf{zkAI Verify: Implementation Design Document} \par}
+    \vspace{1.5cm}
+    {\large EECE 571G Blockchain Software Engineering \par}
+    \vspace{0.5cm}
+    {\large Course Project Design Specification \par}
+    \vfill
+    {\large Version 1.0 \par}
+    \vspace{0.3cm}
+    {\large \today \par}
+    \vfill
+\end{titlepage}
+
+\clearpage
+\pagenumbering{arabic}
+\tableofcontents
+\newpage
+
+\markdownInput{zkAI_Verify_Design_Document.md}
+
+\end{document}

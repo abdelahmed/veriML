@@ -1,0 +1,10 @@
+{
+  "prediction": 7,
+  "inputHash": "0x...",
+  "proof": "0x...",
+  "publicInputs": ["..."],
+  "proofMetadata": {
+    "framework": "ezkl",
+    "timestamp": 1710000000
+  }
+}

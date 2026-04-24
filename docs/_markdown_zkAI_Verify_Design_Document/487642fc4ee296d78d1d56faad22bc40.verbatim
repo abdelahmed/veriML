@@ -1,0 +1,28 @@
+zkai-verify/
+├── contracts/
+│   ├── ModelRegistry.sol
+│   ├── InferenceVerifier.sol
+│   └── generated/
+│       └── EZKLVerifier.sol
+├── scripts/
+│   └── deploy.ts
+├── test/
+│   ├── modelRegistry.spec.ts
+│   └── inferenceVerifier.spec.ts
+├── frontend/
+│   ├── src/
+│   ├── public/
+│   └── package.json
+├── backend/
+│   ├── app.py or server.ts
+│   ├── models/
+│   ├── proofs/
+│   └── artifacts/
+├── ml/
+│   ├── train.py
+│   ├── export_onnx.py
+│   └── notebooks/
+├── docs/
+│   ├── zkAI_Verify_Design_Document.md
+│   └── whitepaper-outline.md
+└── README.md

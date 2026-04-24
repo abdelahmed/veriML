@@ -1,0 +1,196 @@
+\documentclass[aspectratio=169]{beamer}
+
+\usetheme{Madrid}
+\usecolortheme{default}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric}
+
+\title[VeriML]{VeriML: Verifiable AI Model Certification}
+\subtitle{EECE 571G Blockchain Software Engineering}
+\author{Abdelrahman Ahmed}
+\date{\today}
+
+\begin{document}
+
+\begin{frame}
+  \titlepage
+\end{frame}
+
+\begin{frame}{Problem}
+\textbf{Trust gap in AI evaluation claims}
+\begin{itemize}
+  \item AI models are often marketed with benchmark numbers that are hard to independently verify.
+  \item Reports can be altered, selectively shared, or disconnected from the original model.
+  \item Buyers and reviewers need tamper-evident, auditable certification records.
+\end{itemize}
+
+\vspace{0.4em}
+\textbf{Goal:} make AI certification claims verifiable without forcing full ML computation on-chain.
+\end{frame}
+
+\begin{frame}{Solution Overview: VeriML}
+\begin{itemize}
+  \item Off-chain evaluator computes metrics (accuracy, robustness, calibration).
+  \item Evaluator signs results via EIP-712 typed data.
+  \item Smart contracts verify signatures and store certification state on-chain.
+  \item Eligible models can mint a portable NFT certificate.
+\end{itemize}
+
+\vspace{0.4em}
+\textbf{Core idea:} \emph{off-chain evaluation + on-chain verification}. 
+\end{frame}
+
+\begin{frame}{System Architecture}
+\centering
+\begin{tikzpicture}[
+  node distance=1.1cm and 1.6cm,
+  box/.style={draw, rounded corners, minimum width=3.2cm, minimum height=0.9cm, align=center, fill=blue!8},
+  arr/.style={-{Latex[length=2.4mm]}, thick}
+]
+\node[box] (user) {User + Wallet};
+\node[box, below=of user] (front) {React Frontend};
+\node[box, below left=of front] (backend) {Node Backend \\ + Python Evaluator};
+\node[box, below right=of front] (chain) {Smart Contracts};
+\node[box, below=of chain] (nft) {Certification NFT};
+
+\draw[arr] (user) -- (front);
+\draw[arr] (front) -- node[left, pos=0.45, scale=0.7]{request eval} (backend);
+\draw[arr] (backend) -- node[below, scale=0.7]{signed bundle} (chain);
+\draw[arr] (front) -- node[right, pos=0.45, scale=0.7]{txs} (chain);
+\draw[arr] (chain) -- (nft);
+\end{tikzpicture}
+\end{frame}
+
+\begin{frame}{Smart Contract Design}
+\begin{table}
+\centering
+\small
+\begin{tabular}{ll}
+\toprule
+\textbf{Contract} & \textbf{Responsibility} \\
+\midrule
+\texttt{ModelRegistry.sol} & Model submission, evaluation state, certification lifecycle \\
+\texttt{EvaluatorVerifier.sol} & Evaluator allowlist + EIP-712 signature verification \\
+\texttt{CertificationNFT.sol} & Restricted NFT minting for certified models \\
+\texttt{VeriMLToken.sol} & ERC20 tokenomics allocation (whitepaper alignment) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\vspace{0.2em}
+Lifecycle: \texttt{SUBMITTED \textrightarrow EVALUATED \textrightarrow CERTIFIED}
+\end{frame}
+
+\begin{frame}{Backend and Real Evaluator}
+\begin{itemize}
+  \item \texttt{backend/server.js}: API + frontend static serving.
+  \item \texttt{backend/evaluator.js}: builds profile hash, report hash, EIP-712 message/signature.
+  \item \texttt{backend/ml\_real\_evaluator.py}: tiny PyTorch text-classifier evaluator.
+\end{itemize}
+
+\vspace{0.4em}
+Evaluator output includes:
+\begin{itemize}
+  \item accuracy,
+  \item robustness under typo perturbation,
+  \item calibration goodness,
+  \item overall score and tier.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{dApp User Flow}
+\begin{enumerate}
+  \item Connect MetaMask and switch to local chain.
+  \item Submit model metadata + model URI.
+  \item Request AI evaluation from backend.
+  \item Post signed evaluation on-chain.
+  \item Mint certification NFT if eligible.
+  \item View final on-chain summary (status, tier, token ID).
+\end{enumerate}
+
+Wireframe delivered in: \texttt{docs/VeriML\_Assignment3\_Wireframe.pdf}
+\end{frame}
+
+\begin{frame}{Testing \& Validation Evidence}
+\textbf{Framework:} Hardhat + TypeScript tests
+
+\begin{itemize}
+  \item Main flow: submit \textrightarrow evaluate \textrightarrow mint
+  \item Negative cases: expired attestation, unauthorized evaluator, replay nonce, invalid mint tier
+  \item Token tests: fixed supply + allocation + zero-address rejection
+\end{itemize}
+
+\vspace{0.3em}
+\textbf{Latest result:} \textbf{9 passing tests}
+
+Evidence file: \texttt{docs/assignment3\_test\_output.txt}
+\end{frame}
+
+\begin{frame}{Gas \& Metrics Evidence}
+\textbf{On-chain gas usage}
+\begin{itemize}
+  \item \texttt{submitModel}: 101,102 gas
+  \item \texttt{postEvaluation}: 198,973 gas
+  \item \texttt{mintCertification}: 111,593 gas
+\end{itemize}
+
+\vspace{0.3em}
+\textbf{Evaluator snapshot}
+\begin{itemize}
+  \item accuracy = 1.0000
+  \item robustness = 0.9937
+  \item calibration goodness = 0.8794
+  \item overall = 0.9737 (GOLD)
+\end{itemize}
+
+Evidence files: \texttt{docs/assignment3\_gas\_metrics.json}
+\end{frame}
+
+\begin{frame}{Whitepaper Alignment}
+\begin{itemize}
+  \item Assignment 2 promised verifiable AI certification and a token model.
+  \item Assignment 3 implementation now includes:
+  \begin{itemize}
+    \item verifier-backed signed evaluation pipeline,
+    \item on-chain model registry and certification state,
+    \item NFT certification,
+    \item ERC20 tokenomics contract.
+  \end{itemize}
+  \item Result: strong alignment between concept and implemented prototype.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Limitations \& Future Work}
+\begin{itemize}
+  \item Current system relies on trusted authorized evaluators.
+  \item Not a full zkML verification system yet.
+  \item Token contract is implemented, but governance/staking mechanics are future work.
+\end{itemize}
+
+\vspace{0.4em}
+Planned extensions:
+\begin{itemize}
+  \item evaluator staking/governance,
+  \item richer profile marketplace,
+  \item stronger proof systems for model claims.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Conclusion}
+\begin{itemize}
+  \item VeriML demonstrates a complete course-project MVP for verifiable AI certification.
+  \item Built with Solidity contracts, test suite, real evaluator integration, and dApp workflow.
+  \item Deliverables include report, code repository, technical note, wireframe, and evidence logs.
+\end{itemize}
+
+\vspace{0.7em}
+\centering
+\Large Thank you
+\end{frame}
+
+\end{document}

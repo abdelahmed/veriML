@@ -1,0 +1,128 @@
+\contentsline {section}{\numberline {1}zkAI Verify: Implementation Design Document}{5}{section.1}%
+\contentsline {subsection}{\numberline {1.1}1. Executive Summary}{5}{subsection.1.1}%
+\contentsline {subsection}{\numberline {1.2}2. Problem Statement}{5}{subsection.1.2}%
+\contentsline {subsubsection}{\numberline {1.2.1}2.1 The Problem}{5}{subsubsection.1.2.1}%
+\contentsline {subsubsection}{\numberline {1.2.2}2.2 Desired Guarantee}{6}{subsubsection.1.2.2}%
+\contentsline {subsubsection}{\numberline {1.2.3}2.3 Why Zero-Knowledge Proofs}{6}{subsubsection.1.2.3}%
+\contentsline {subsection}{\numberline {1.3}3. Project Goals}{6}{subsection.1.3}%
+\contentsline {subsection}{\numberline {1.4}3.1 Primary Goal}{6}{subsection.1.4}%
+\contentsline {subsection}{\numberline {1.5}3.2 Technical Goals}{6}{subsection.1.5}%
+\contentsline {subsection}{\numberline {1.6}3.3 Course Goals Alignment}{7}{subsection.1.6}%
+\contentsline {subsection}{\numberline {1.7}4. Scope}{7}{subsection.1.7}%
+\contentsline {subsection}{\numberline {1.8}4.1 In-Scope for the Course MVP}{7}{subsection.1.8}%
+\contentsline {subsection}{\numberline {1.9}4.2 Out-of-Scope for the Course MVP}{7}{subsection.1.9}%
+\contentsline {subsection}{\numberline {1.10}5. High-Level System Overview}{7}{subsection.1.10}%
+\contentsline {subsubsection}{\numberline {1.10.1}5.1 High-Level Data Flow}{8}{subsubsection.1.10.1}%
+\contentsline {subsubsection}{\numberline {1.10.2}5.2 Core Design Principle}{8}{subsubsection.1.10.2}%
+\contentsline {subsection}{\numberline {1.11}6. Use Case}{8}{subsection.1.11}%
+\contentsline {subsubsection}{\numberline {1.11.1}6.1 Primary Demo Use Case}{8}{subsubsection.1.11.1}%
+\contentsline {subsubsection}{\numberline {1.11.2}6.2 Why This Use Case Is Good}{8}{subsubsection.1.11.2}%
+\contentsline {subsection}{\numberline {1.12}7. Technology Choices}{9}{subsection.1.12}%
+\contentsline {subsection}{\numberline {1.13}7.1 Recommended Stack}{9}{subsection.1.13}%
+\contentsline {subsubsection}{\numberline {1.13.1}Blockchain Layer}{9}{subsubsection.1.13.1}%
+\contentsline {subsubsection}{\numberline {1.13.2}Frontend Layer}{9}{subsubsection.1.13.2}%
+\contentsline {subsubsection}{\numberline {1.13.3}ML Layer}{9}{subsubsection.1.13.3}%
+\contentsline {subsubsection}{\numberline {1.13.4}zkML Layer}{9}{subsubsection.1.13.4}%
+\contentsline {subsubsection}{\numberline {1.13.5}Storage Layer}{9}{subsubsection.1.13.5}%
+\contentsline {subsection}{\numberline {1.14}7.2 Why EZKL Is the Recommended Choice}{9}{subsection.1.14}%
+\contentsline {subsection}{\numberline {1.15}7.3 Alternative Tools Considered}{10}{subsection.1.15}%
+\contentsline {subsection}{\numberline {1.16}8. Functional Requirements}{10}{subsection.1.16}%
+\contentsline {subsubsection}{\numberline {1.16.1}FR1: Model Registration}{10}{subsubsection.1.16.1}%
+\contentsline {subsubsection}{\numberline {1.16.2}FR2: Prediction Request}{10}{subsubsection.1.16.2}%
+\contentsline {subsubsection}{\numberline {1.16.3}FR3: Proof-Backed Inference}{10}{subsubsection.1.16.3}%
+\contentsline {subsubsection}{\numberline {1.16.4}FR4: On-Chain Verification}{10}{subsubsection.1.16.4}%
+\contentsline {subsubsection}{\numberline {1.16.5}FR5: Inference Record Logging}{10}{subsubsection.1.16.5}%
+\contentsline {subsubsection}{\numberline {1.16.6}FR6: Frontend Result Display}{10}{subsubsection.1.16.6}%
+\contentsline {subsection}{\numberline {1.17}9. Non-Functional Requirements}{11}{subsection.1.17}%
+\contentsline {subsubsection}{\numberline {1.17.1}NFR1: Feasibility}{11}{subsubsection.1.17.1}%
+\contentsline {subsubsection}{\numberline {1.17.2}NFR2: Explainability}{11}{subsubsection.1.17.2}%
+\contentsline {subsubsection}{\numberline {1.17.3}NFR3: Reproducibility}{11}{subsubsection.1.17.3}%
+\contentsline {subsubsection}{\numberline {1.17.4}NFR4: Security}{11}{subsubsection.1.17.4}%
+\contentsline {subsubsection}{\numberline {1.17.5}NFR5: Gas Awareness}{11}{subsubsection.1.17.5}%
+\contentsline {subsection}{\numberline {1.18}10. Detailed Architecture}{11}{subsection.1.18}%
+\contentsline {subsection}{\numberline {1.19}10.1 Components}{11}{subsection.1.19}%
+\contentsline {subsubsection}{\numberline {1.19.1}A. React DApp}{11}{subsubsection.1.19.1}%
+\contentsline {subsubsection}{\numberline {1.19.2}B. Backend API Server}{11}{subsubsection.1.19.2}%
+\contentsline {subsubsection}{\numberline {1.19.3}C. zkML Pipeline}{12}{subsubsection.1.19.3}%
+\contentsline {subsubsection}{\numberline {1.19.4}D. Smart Contracts}{12}{subsubsection.1.19.4}%
+\contentsline {subsubsection}{\numberline {1.19.5}E. Storage Layer}{12}{subsubsection.1.19.5}%
+\contentsline {subsection}{\numberline {1.20}11. Smart Contract Design}{12}{subsection.1.20}%
+\contentsline {subsection}{\numberline {1.21}11.1 Contract Set}{12}{subsection.1.21}%
+\contentsline {subsubsection}{\numberline {1.21.1}1. \markdownRendererCodeSpan {ModelRegistry.sol}}{12}{subsubsection.1.21.1}%
+\contentsline {subsubsection}{\numberline {1.21.2}2. \markdownRendererCodeSpan {InferenceVerifier.sol}}{13}{subsubsection.1.21.2}%
+\contentsline {subsubsection}{\numberline {1.21.3}3. \markdownRendererCodeSpan {EZKLVerifier.sol} or generated verifier contract}{13}{subsubsection.1.21.3}%
+\contentsline {subsection}{\numberline {1.22}11.2 Main Contract Functions}{13}{subsection.1.22}%
+\contentsline {subsubsection}{\numberline {1.22.1}\markdownRendererCodeSpan {registerModel(bytes32 modelHash, string modelURI, string metadataURI)}}{13}{subsubsection.1.22.1}%
+\contentsline {subsubsection}{\numberline {1.22.2}\markdownRendererCodeSpan {submitVerifiedInference(uint256 modelId, bytes32 inputHash, uint256 prediction, bytes proof, bytes publicInputs)}}{13}{subsubsection.1.22.2}%
+\contentsline {subsubsection}{\numberline {1.22.3}\markdownRendererCodeSpan {getInference(uint256 inferenceId)}}{13}{subsubsection.1.22.3}%
+\contentsline {subsection}{\numberline {1.23}11.3 Events}{14}{subsection.1.23}%
+\contentsline {subsection}{\numberline {1.24}11.4 Storage Minimization Strategy}{14}{subsection.1.24}%
+\contentsline {subsection}{\numberline {1.25}12. Model and ML Pipeline Design}{14}{subsection.1.25}%
+\contentsline {subsection}{\numberline {1.26}12.1 Model Choice}{14}{subsection.1.26}%
+\contentsline {subsubsection}{\numberline {1.26.1}Default Model: MNIST Classifier}{14}{subsubsection.1.26.1}%
+\contentsline {subsection}{\numberline {1.27}12.2 Candidate Architecture}{14}{subsection.1.27}%
+\contentsline {subsubsection}{\numberline {1.27.1}Option A: Small MLP}{14}{subsubsection.1.27.1}%
+\contentsline {subsubsection}{\numberline {1.27.2}Option B: Small CNN}{15}{subsubsection.1.27.2}%
+\contentsline {subsection}{\numberline {1.28}12.3 Training Workflow}{15}{subsection.1.28}%
+\contentsline {subsection}{\numberline {1.29}12.4 Input Preprocessing}{15}{subsection.1.29}%
+\contentsline {subsection}{\numberline {1.30}12.5 Public vs Private Data}{15}{subsection.1.30}%
+\contentsline {subsection}{\numberline {1.31}13. zk Proof Workflow}{15}{subsection.1.31}%
+\contentsline {subsection}{\numberline {1.32}13.1 Proof Statement}{15}{subsection.1.32}%
+\contentsline {subsection}{\numberline {1.33}13.2 Proof Pipeline}{16}{subsection.1.33}%
+\contentsline {subsection}{\numberline {1.34}13.3 Public Inputs to the Verifier}{16}{subsection.1.34}%
+\contentsline {subsection}{\numberline {1.35}13.4 Verifier Integration Strategy}{16}{subsection.1.35}%
+\contentsline {subsection}{\numberline {1.36}14. Backend API Design}{16}{subsection.1.36}%
+\contentsline {subsection}{\numberline {1.37}14.1 Backend Responsibilities}{16}{subsection.1.37}%
+\contentsline {subsection}{\numberline {1.38}14.2 Suggested API Endpoints}{16}{subsection.1.38}%
+\contentsline {subsubsection}{\numberline {1.38.1}\markdownRendererCodeSpan {POST /predict}}{16}{subsubsection.1.38.1}%
+\contentsline {subsubsection}{\numberline {1.38.2}\markdownRendererCodeSpan {GET /model/:id}}{17}{subsubsection.1.38.2}%
+\contentsline {subsubsection}{\numberline {1.38.3}\markdownRendererCodeSpan {GET /health}}{17}{subsubsection.1.38.3}%
+\contentsline {subsection}{\numberline {1.39}14.3 Trust Model Note}{17}{subsection.1.39}%
+\contentsline {subsection}{\numberline {1.40}15. Frontend Design}{17}{subsection.1.40}%
+\contentsline {subsection}{\numberline {1.41}15.1 User Flow}{17}{subsection.1.41}%
+\contentsline {subsection}{\numberline {1.42}15.2 Main Pages / Components}{18}{subsection.1.42}%
+\contentsline {subsubsection}{\numberline {1.42.1}Home Page}{18}{subsubsection.1.42.1}%
+\contentsline {subsubsection}{\numberline {1.42.2}Inference Page}{18}{subsubsection.1.42.2}%
+\contentsline {subsubsection}{\numberline {1.42.3}Verification History Page}{18}{subsubsection.1.42.3}%
+\contentsline {subsection}{\numberline {1.43}15.3 Frontend State}{18}{subsection.1.43}%
+\contentsline {subsection}{\numberline {1.44}16. Storage and Artifact Strategy}{18}{subsection.1.44}%
+\contentsline {subsection}{\numberline {1.45}16.1 On-Chain Storage}{18}{subsection.1.45}%
+\contentsline {subsection}{\numberline {1.46}16.2 Off-Chain Storage}{19}{subsection.1.46}%
+\contentsline {subsection}{\numberline {1.47}16.3 IPFS Extension}{19}{subsection.1.47}%
+\contentsline {subsection}{\numberline {1.48}17. Security and Threat Model}{19}{subsection.1.48}%
+\contentsline {subsection}{\numberline {1.49}17.1 Security Goal}{19}{subsection.1.49}%
+\contentsline {subsection}{\numberline {1.50}17.2 Adversaries}{19}{subsection.1.50}%
+\contentsline {subsubsection}{\numberline {1.50.1}A. Dishonest Model Service}{19}{subsubsection.1.50.1}%
+\contentsline {subsubsection}{\numberline {1.50.2}B. Dishonest User}{20}{subsubsection.1.50.2}%
+\contentsline {subsubsection}{\numberline {1.50.3}C. Malicious Frontend or Backend}{20}{subsubsection.1.50.3}%
+\contentsline {subsubsection}{\numberline {1.50.4}D. Privacy Leakage}{20}{subsubsection.1.50.4}%
+\contentsline {subsection}{\numberline {1.51}17.3 Security Limitations}{20}{subsection.1.51}%
+\contentsline {subsection}{\numberline {1.52}18. Testing Strategy}{21}{subsection.1.52}%
+\contentsline {subsection}{\numberline {1.53}18.1 Smart Contract Tests}{21}{subsection.1.53}%
+\contentsline {subsection}{\numberline {1.54}18.2 Backend Tests}{21}{subsection.1.54}%
+\contentsline {subsection}{\numberline {1.55}18.3 Frontend Tests}{21}{subsection.1.55}%
+\contentsline {subsection}{\numberline {1.56}18.4 End-to-End Demo Test}{21}{subsection.1.56}%
+\contentsline {subsection}{\numberline {1.57}19. Experiment Plan}{21}{subsection.1.57}%
+\contentsline {subsection}{\numberline {1.58}19.1 Experiment 1: Proof Time vs Model Complexity}{22}{subsection.1.58}%
+\contentsline {subsection}{\numberline {1.59}19.2 Experiment 2: Accuracy vs Quantization}{22}{subsection.1.59}%
+\contentsline {subsection}{\numberline {1.60}19.3 Experiment 3: On-Chain Gas Cost}{22}{subsection.1.60}%
+\contentsline {subsection}{\numberline {1.61}19.4 Experiment 4: End-to-End Latency}{22}{subsection.1.61}%
+\contentsline {subsection}{\numberline {1.62}20. Implementation Plan}{22}{subsection.1.62}%
+\contentsline {subsection}{\numberline {1.63}20.1 Phase 1: Foundations}{22}{subsection.1.63}%
+\contentsline {subsection}{\numberline {1.64}20.2 Phase 2: ML and zk Pipeline}{23}{subsection.1.64}%
+\contentsline {subsection}{\numberline {1.65}20.3 Phase 3: Smart Contracts}{23}{subsection.1.65}%
+\contentsline {subsection}{\numberline {1.66}20.4 Phase 4: Frontend Integration}{23}{subsection.1.66}%
+\contentsline {subsection}{\numberline {1.67}20.5 Phase 5: Experiments and Report}{23}{subsection.1.67}%
+\contentsline {subsection}{\numberline {1.68}21. Team Role Suggestions}{23}{subsection.1.68}%
+\contentsline {subsubsection}{\numberline {1.68.1}Member 1: zk / Backend Engineer}{23}{subsubsection.1.68.1}%
+\contentsline {subsubsection}{\numberline {1.68.2}Member 2: Smart Contract Engineer}{23}{subsubsection.1.68.2}%
+\contentsline {subsubsection}{\numberline {1.68.3}Member 3: Frontend / Product Engineer}{24}{subsubsection.1.68.3}%
+\contentsline {subsection}{\numberline {1.69}22. Repository Structure}{24}{subsection.1.69}%
+\contentsline {subsection}{\numberline {1.70}23. Risks and Mitigations}{25}{subsection.1.70}%
+\contentsline {subsection}{\numberline {1.71}23.1 Risk: Proof Generation Is Too Slow}{25}{subsection.1.71}%
+\contentsline {subsection}{\numberline {1.72}23.2 Risk: zk Toolchain Complexity}{25}{subsection.1.72}%
+\contentsline {subsection}{\numberline {1.73}23.3 Risk: Solidity Verifier Integration Issues}{25}{subsection.1.73}%
+\contentsline {subsection}{\numberline {1.74}23.4 Risk: Frontend Demo Instability}{25}{subsection.1.74}%
+\contentsline {subsection}{\numberline {1.75}24. Future Work / Thesis Extensions}{25}{subsection.1.75}%
+\contentsline {subsection}{\numberline {1.76}25. Expected Deliverables}{26}{subsection.1.76}%
+\contentsline {subsection}{\numberline {1.77}26. Conclusion}{26}{subsection.1.77}%

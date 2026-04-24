@@ -1,0 +1,10 @@
+WARNING: You are currently using Node.js v21.5.0, which is not supported by Hardhat. This can lead to unexpected behavior. See https://v2.hardhat.org/nodejs-versions
+
+
+{
+  "submitModelGas": 101102,
+  "postEvaluationGas": 198973,
+  "mintCertificationGas": 111593,
+  "tier": "GOLD",
+  "overall_bps": 9737
+}

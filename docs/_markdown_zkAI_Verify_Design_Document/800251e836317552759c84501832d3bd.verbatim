@@ -1,0 +1,14 @@
+User
+  ↓
+React DApp
+  ↓
+Backend API
+  ├─ run model inference
+  ├─ generate zk proof
+  └─ return prediction + proof metadata
+  ↓
+Solidity Verifier Contract
+  ├─ verify proof
+  └─ record verified inference result
+  ↓
+Frontend displays verified result

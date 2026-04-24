@@ -1,0 +1,9 @@
+struct VerifiedInference {
+    uint256 inferenceId;
+    uint256 modelId;
+    address requester;
+    bytes32 inputHash;
+    uint256 prediction;
+    uint256 timestamp;
+    bool verified;
+}

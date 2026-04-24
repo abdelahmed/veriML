@@ -1,0 +1,2 @@
+event ModelRegistered(uint256 indexed modelId, bytes32 indexed modelHash, address indexed owner);
+event InferenceVerified(uint256 indexed inferenceId, uint256 indexed modelId, address indexed requester, uint256 prediction);

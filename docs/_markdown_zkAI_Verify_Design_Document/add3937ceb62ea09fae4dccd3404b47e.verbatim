@@ -1,0 +1,8 @@
+struct ModelInfo {
+    uint256 modelId;
+    address owner;
+    bytes32 modelHash;
+    string modelURI;
+    string metadataURI;
+    bool active;
+}
