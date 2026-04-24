@@ -1,0 +1,33 @@
+
+> veriml@1.0.0 test
+> hardhat test
+
+WARNING: You are currently using Node.js v21.5.0, which is not supported by Hardhat. This can lead to unexpected behavior. See https://v2.hardhat.org/nodejs-versions
+
+
+Compiled 6 Solidity files successfully (evm target: paris).
+
+
+  backend evaluator
+    ✔ computes profile identifiers deterministically
+    ✔ creates a real AI evaluation bundle from a tiny text classifier (6710ms)
+
+  VeriMLToken
+    ✔ mints the fixed supply according to the whitepaper allocation (1005ms)
+    ✔ rejects zero-address allocation buckets
+
+  VeriML (ModelRegistry + EIP712 + CertificationNFT)
+    ✔ happy path: submit -> postEvaluation -> mintCertification (54ms)
+    ✔ rejects expired attestation (39ms)
+    ✔ rejects unauthorized evaluator signer
+    ✔ rejects replay (nonce mismatch)
+    ✔ rejects mint when tier is NONE
+
+
+  9 passing (8s)
+
+npm notice 
+npm notice New major version of npm available! 10.2.5 -> 11.12.1
+npm notice Changelog: <https://github.com/npm/cli/releases/tag/v11.12.1>
+npm notice Run `npm install -g npm@11.12.1` to update!
+npm notice 

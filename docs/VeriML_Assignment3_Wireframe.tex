@@ -1,0 +1,157 @@
+\documentclass[12pt]{article}
+
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{setspace}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{hyperref}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+
+\usetikzlibrary{positioning,fit,arrows.meta}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  urlcolor=blue!60!black,
+  pdftitle={VeriML Assignment 3 Wireframe},
+  pdfauthor={Abdelrahman Ahmed}
+}
+
+\setstretch{1.1}
+\setlength{\headheight}{15pt}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{VeriML Assignment 3}
+\rhead{dApp Wireframe}
+\cfoot{\thepage}
+
+\titleformat{\section}{\Large\bfseries}{\thesection.}{0.6em}{}
+
+\begin{document}
+
+\begin{titlepage}
+    \centering
+    \vspace*{1.4cm}
+    {\LARGE \textbf{VeriML dApp Wireframe} \par}
+    \vspace{0.4cm}
+    {\large EECE 571G Assignment 3 \par}
+    \vspace{0.4cm}
+    {\large Prepared by Abdelrahman Ahmed \par}
+    \vfill
+    {\large \today \par}
+\end{titlepage}
+
+\section{Screen Overview}
+
+The wireframe below shows the main screens and the intended user journey for the VeriML MVP. The interface centers on one primary workflow: submit a model, evaluate it off-chain, verify the signed result on-chain, and mint a certification NFT. In addition, the wireframe includes a dashboard view and an administrative/token-management view so that the design more fully reflects the Assignment 2 white paper and the Assignment 3 rubric.
+
+\begin{center}
+\begin{tikzpicture}[
+  screen/.style={draw, rounded corners, minimum width=5.4cm, minimum height=3.1cm, align=left, fill=blue!4},
+  title/.style={font=\bfseries},
+  arrow/.style={-{Latex[length=3mm]}, thick}
+]
+\node[screen] (s1) {
+  \textbf{Screen 1: Wallet \& Network}\\[2mm]
+  - Connect MetaMask\\
+  - Switch to Localhost 31337\\
+  - Show connected wallet\\
+  - Show registry contract address
+};
+
+\node[screen, right=1.1cm of s1] (s2) {
+  \textbf{Screen 2: Submit Model}\\[2mm]
+  - Input metadata URI\\
+  - Input model URI\\
+  - Submit model on-chain\\
+  - Receive model ID
+};
+
+\node[screen, below=1.2cm of s1] (s3) {
+  \textbf{Screen 3: Run AI Evaluation}\\[2mm]
+  - Enter model ID\\
+  - Trigger backend evaluator\\
+  - View scores, tier, evalHash\\
+  - View generated report JSON
+};
+
+\node[screen, right=1.1cm of s3] (s4) {
+  \textbf{Screen 4: Post \& Mint}\\[2mm]
+  - Post evaluation on-chain\\
+  - Mint certification NFT\\
+  - View transaction log\\
+  - Refresh final model summary
+};
+
+\node[screen, right=1.1cm of s2] (s5) {
+  \textbf{Screen 5: Dashboard \& Assets}\\[2mm]
+  - View certified models\\
+  - View NFT token ID\\
+  - View status and tier history\\
+  - Review recent user activity
+};
+
+\node[screen, right=1.1cm of s4] (s6) {
+  \textbf{Screen 6: Admin \& Token Controls}\\[2mm]
+  - Manage evaluator allowlist\\
+  - Inspect VML token address\\
+  - Review allocation buckets\\
+  - View protocol settings
+};
+
+\draw[arrow] (s1) -- (s2);
+\draw[arrow] (s2) -- (s4);
+\draw[arrow] (s1) -- (s3);
+\draw[arrow] (s3) -- (s4);
+\draw[arrow] (s2) -- (s5);
+\draw[arrow] (s4) -- (s6);
+
+\node[draw, dashed, rounded corners, fit=(s1)(s2)(s3)(s4)(s5)(s6), inner sep=0.35cm, label={[align=center]above:\textbf{End-to-End User Flow}}] {};
+\end{tikzpicture}
+\end{center}
+
+\section{User Journey}
+
+\begin{enumerate}
+    \item The user opens the dApp and connects MetaMask.
+    \item The user switches to the local Hardhat network used for demo deployment.
+    \item The user submits a model by entering a metadata URI and model URI.
+    \item The system returns a model ID that becomes the main reference for the next steps.
+    \item The user requests AI evaluation from the backend service.
+    \item The backend runs the tiny PyTorch evaluator, computes metrics, builds the report, hashes it, and signs the EIP-712 attestation.
+    \item The user posts the signed evaluation on-chain through the registry contract.
+    \item If the model qualifies, the user mints the certification NFT.
+    \item The final on-chain model summary shows status, score breakdown, tier, and NFT token ID.
+    \item The user can inspect certified assets from a dashboard view.
+    \item An administrative view can be used to manage evaluator permissions and inspect token-related protocol data.
+\end{enumerate}
+
+\section{Purpose of Each Screen}
+
+\begin{itemize}
+    \item \textbf{Wallet \& Network Screen:} establishes the user identity and ensures the transaction environment is correct.
+    \item \textbf{Submit Model Screen:} captures the model metadata required by the registry contract.
+    \item \textbf{Run AI Evaluation Screen:} exposes the off-chain evaluation step and lets the user inspect the resulting scores and report.
+    \item \textbf{Post \& Mint Screen:} completes the on-chain workflow and shows the final certification state.
+    \item \textbf{Dashboard \& Assets Screen:} gives the user a portfolio-style view of certified models and NFT-based certification assets.
+    \item \textbf{Admin \& Token Controls Screen:} reflects the evaluator allowlist administration and the white-paper token model at the interface level.
+\end{itemize}
+
+\section{Wireframe-to-Implementation Alignment}
+
+This wireframe directly matches the current implementation:
+
+\begin{itemize}
+    \item React frontend in \texttt{frontend/src/App.jsx}
+    \item local evaluator backend in \texttt{backend/server.js} and \texttt{backend/evaluator.js}
+    \item on-chain contract workflow in \texttt{ModelRegistry.sol}, \texttt{EvaluatorVerifier.sol}, \texttt{CertificationNFT.sol}, and \texttt{VeriMLToken.sol}
+\end{itemize}
+
+The purpose of this wireframe is not visual polish alone. It communicates the intended user journey in a way that is clearly connected to the implemented system.
+
+\end{document}

@@ -1,0 +1,50 @@
+{
+  "profileId": "TextCls-v1",
+  "task": "text_classification",
+  "benchmark": {
+    "dataset": "SST2_or_other_small_dataset",
+    "split": "test",
+    "preprocessing": {
+      "lowercase": true,
+      "max_length": 256
+    }
+  },
+  "metrics": {
+    "accuracy": {
+      "min": 0.0,
+      "max": 1.0
+    },
+    "robustness": {
+      "method": "typo_injection",
+      "params": {
+        "typo_rate": 0.05
+      },
+      "min": 0.0,
+      "max": 1.0
+    },
+    "calibration": {
+      "method": "ECE",
+      "bins": 10,
+      "note": "Convert to goodness score as (1 - ECE)"
+    },
+    "fairness": {
+      "enabled": false
+    }
+  },
+  "tierThresholds": {
+    "BRONZE": {
+      "overall_min": 0.7
+    },
+    "SILVER": {
+      "overall_min": 0.8
+    },
+    "GOLD": {
+      "overall_min": 0.9,
+      "perMetricMin": {
+        "accuracy": 0.85,
+        "robustness": 0.85,
+        "calibration": 0.85
+      }
+    }
+  }
+}

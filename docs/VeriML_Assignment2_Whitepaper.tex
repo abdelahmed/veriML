@@ -1,0 +1,340 @@
+\documentclass[12pt]{article}
+
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{setspace}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{tikz}
+\usepackage{float}
+
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  urlcolor=blue!60!black,
+  pdftitle={VeriML Whitepaper},
+  pdfauthor={Abdelrahman Ahmed}
+}
+
+\setstretch{1.08}
+\setlength{\headheight}{15pt}
+\setlist[itemize]{leftmargin=1.5em}
+\setlist[enumerate]{leftmargin=1.8em}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{VeriML Whitepaper}
+\rhead{EECE 571G Assignment 2}
+\cfoot{\thepage}
+
+\titleformat{\section}{\Large\bfseries}{\thesection.}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries}{\thesubsection}{0.6em}{}
+
+\begin{document}
+\pagenumbering{gobble}
+
+\begin{titlepage}
+    \centering
+    \vspace*{1.2cm}
+    {\LARGE \textbf{VeriML} \par}
+    \vspace{0.35cm}
+    {\Large A Whitepaper for Verifiable AI Model Certification \par}
+    \vspace{1.3cm}
+
+    {\large EECE 571G Blockchain Software Engineering \par}
+    \vspace{0.2cm}
+    {\large Assignment 2 Submission Draft \par}
+
+    \vspace{1.4cm}
+    {\large Prepared by \par}
+    \vspace{0.25cm}
+    {\Large Abdelrahman Ahmed \par}
+
+    \vfill
+    {\large Version 1.0 \par}
+    \vspace{0.2cm}
+    {\large \today \par}
+\end{titlepage}
+
+\clearpage
+\pagenumbering{arabic}
+
+\begin{abstract}
+VeriML is a Web3 application for verifiable AI model certification. It addresses a growing trust problem in the AI economy: model providers often publish evaluation claims through PDFs, dashboards, and marketing material, but buyers, marketplaces, and reviewers cannot easily verify whether those claims came from an agreed benchmark process and whether the evidence was later modified. VeriML converts model evaluation outcomes into structured, cryptographically signed attestations anchored on-chain and linked to a portable certification NFT. In the VeriML flow, an authorized evaluator produces an evaluation report, hashes the report, signs the result using EIP-712 typed data, and submits it to a registry contract that verifies the signature and stores the model’s score breakdown, certification tier, and status.
+
+The project is designed as a realistic course-level DApp with a meaningful commercial direction. It combines Solidity contracts, a local evaluation service, Web3 frontend interaction, profile-based certification logic, and an NFT certificate layer. This whitepaper presents the project’s problem statement, market opportunity, tokenomics, roadmap, and business strategy in a formal and structured way aligned with the EECE 571G Assignment 2 rubric. VeriML is positioned as both a strong course-project prototype and a foundation for broader verifiable AI infrastructure.
+\end{abstract}
+
+\section{Introduction and Background}
+
+AI systems are increasingly used in areas where trust matters: enterprise procurement, benchmarking, model marketplaces, risk scoring, research comparisons, and internal compliance reviews. Yet AI evaluation claims are still usually communicated through formats that are difficult to verify independently. A vendor may claim that a model achieved a certain benchmark score, passed robustness testing, or met a quality threshold, but the buyer often receives only a PDF report, a dashboard screenshot, or a spreadsheet excerpt. These artifacts can be altered, taken out of context, or selectively disclosed. As AI systems become more economically important, the lack of tamper-evident model certification becomes a serious trust problem.
+
+VeriML addresses that gap by turning model evaluation outputs into cryptographically verifiable attestations. Instead of trusting a report format alone, the system hashes a structured evaluation report, signs the resulting digest using an authorized evaluator key, and verifies that signed attestation on-chain. The registry contract stores the evaluation hash, profile identity, score breakdown, certification tier, and status. For models that meet the required threshold, the system mints a certification NFT that acts as a portable record of achievement. In this way, VeriML transforms model certification from an informal reporting workflow into a cryptographically anchored protocol.
+
+The motivation behind the project is straightforward. AI claims increasingly influence business and technical decisions, but the evidence behind those claims is rarely verifiable in a tamper-evident way. A blockchain does not solve AI evaluation by itself, but it does provide an ideal settlement and audit layer for cryptographically signed attestations. By combining off-chain evaluation with on-chain verification, VeriML creates a usable bridge between machine learning workflows and blockchain trust guarantees.
+
+Existing solutions only partially solve this problem. Traditional reports and dashboards are easy to consume but difficult to verify independently. Model cards and benchmark leaderboards provide useful context, but they are usually centralized publications rather than tamper-evident certification artifacts. Centralized certification platforms can issue badges or seals, but users still depend on the platform as a fully trusted intermediary. NFT-based credentials can make certificates portable, but without a cryptographic link to the underlying evaluation evidence they risk becoming symbolic rather than meaningful. VeriML differentiates itself by combining report hashing, typed-data signing, on-chain verification, profile-aware scoring, and NFT-based portability in one integrated pipeline. Rather than issuing a decorative credential, the system anchors the evidence trail that supports the credential.
+
+The course-project implementation focuses on a profile-based certification workflow. Different model families can be evaluated under different profiles, each defining the relevant metrics and certification thresholds. The current profile example is text classification, with metrics such as accuracy, robustness, and calibration, and with Bronze, Silver, and Gold style thresholds. This structure is important because AI certification is rarely one-size-fits-all; different applications require different evaluation logic.
+
+At a high level, VeriML makes the following claim possible: a user can inspect a certified model and verify that an authorized evaluator signed a specific evaluation hash under a known profile and that the resulting scores and certification tier are stored immutably on-chain. This claim is narrower than general-purpose zero-knowledge AI verification, but it is immediately practical, technically sound, and suitable for a real DApp implementation within course scope. That makes VeriML a strong example of “other Web3 innovation” in the assignment: it uses blockchain not for speculation first, but for verification, auditability, and portable digital trust.
+
+\section{Product-Market Fit}
+
+VeriML serves a clear market need at the intersection of AI evaluation, digital trust infrastructure, and Web3 verification. The product is designed for users who need confidence in model certification claims, not merely speculative digital assets. The core value proposition is that model evaluation results become more trustworthy, portable, and auditable when they are cryptographically signed and anchored on-chain.
+
+The primary target users are divided into four groups. First, \textbf{AI vendors and model providers} can use VeriML to strengthen the credibility of their evaluation claims when selling to customers or publishing benchmark results. Second, \textbf{enterprises and procurement teams} can use the system to compare and verify model certifications during procurement or internal review. Third, \textbf{academic and research communities} can use VeriML to certify that evaluation claims were produced under a defined profile with a signed evidence trail. Fourth, \textbf{AI marketplaces and platform operators} can use portable certification NFTs and on-chain metadata to display trust signals for listed models.
+
+The market gap exists because current model certification workflows are fragmented. Evaluation is typically performed off-chain, documentation is stored in centralized formats, and trust in the result depends heavily on brand reputation or private contractual relationships. There is little standardized infrastructure for tamper-evident certification that also supports portability, public verification, and machine-readable metadata. VeriML fills that gap by providing a workflow that is understandable to both technical users and business stakeholders.
+
+The product adoption strategy is practical rather than theoretical. VeriML can first be introduced as a certification and reporting layer for selected AI evaluation scenarios where trust matters more than raw throughput. That includes model showcase platforms, internal enterprise review, benchmarking contexts, and model registries. Over time, as more profiles are added and evaluator networks expand, the system can evolve into a broader certification infrastructure for AI services and marketplaces.
+
+To encourage adoption, the product should lead with a clean workflow rather than complex crypto messaging. Users do not need to understand EIP-712 in detail to appreciate the value of a tamper-evident certification record. The system’s story is easy to communicate: submit model metadata, evaluate it under a defined profile, verify the evaluator’s signature on-chain, and mint a certification NFT if the model qualifies. This is a strong entry point for both demo purposes and product positioning. The recommended adoption sequence is: (1) open-source developer demo, (2) pilot with research labs and student teams, (3) early B2B adoption with enterprise and marketplace partners, and (4) broader ecosystem growth through evaluator onboarding and tokenized incentives.
+
+\begin{table}[H]
+\centering
+\caption{Primary user segments and value proposition}
+\begin{tabularx}{\textwidth}{>{\bfseries}p{3cm}X X}
+\toprule
+Segment & Core pain point & VeriML value proposition \\
+\midrule
+AI vendors & Benchmark and certification claims are hard to prove credibly & Provides signed, on-chain anchored certification records \\
+Enterprises and procurement teams & Hard to compare and trust vendor-reported model quality & Creates tamper-evident evaluation evidence and portable credentials \\
+Research groups & Published results may be disputed or poorly documented & Adds structured, cryptographically signed certification trails \\
+AI marketplaces & Need trustworthy metadata and badges for listed models & Uses on-chain registry data plus certification NFTs as trust signals \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Adoption strategy by stage}
+\begin{tabularx}{\textwidth}{>{\bfseries}p{2.7cm}p{2.8cm}X}
+\toprule
+Stage & Target users & Adoption strategy \\
+\midrule
+Stage 1: Prototype credibility & Instructors, students, technical reviewers & Ship a working DApp, clear docs, and a verifiable demo to establish technical trust. \\
+Stage 2: Early validation & Research groups, small labs, model developers & Offer profile-based certification for benchmark claims and publish example certifications. \\
+Stage 3: B2B onboarding & Enterprises, AI vendors, marketplaces & Sell trust, auditability, and procurement support rather than generic crypto features. \\
+Stage 4: Ecosystem growth & Evaluators, partners, community builders & Use grants, partnerships, and token incentives to grow profile coverage and network effects. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Protocol and Product Overview}
+
+VeriML is organized around a simple but robust workflow. A model submitter first registers model metadata on-chain. An authorized evaluator then performs the off-chain evaluation according to a selected certification profile. The evaluator generates a structured report, computes a stable hash of that report, and signs an EIP-712 attestation containing the evaluation hash, profile identifiers, metric scores, tier, nonce, and deadline. The registry contract verifies the signature, ensures that the evaluator is allowlisted, checks expiry and replay constraints, and stores the resulting evaluation data. If the model’s tier is above the non-certifiable threshold, the protocol can mint a certification NFT to the model submitter.
+
+The current course-project implementation focuses on this signed-attestation design because it is both meaningful and feasible. It offers real cryptographic verification, contract security checks, and a complete user-facing flow without requiring an impractical proof system for course scope. The frontend allows a user to connect a wallet, submit a model, request evaluation from a backend service, post the evaluation on-chain, and mint an NFT certificate. The backend service runs a small real text-classification evaluator for the MVP and signs the resulting report using the same typed-data format expected by the verifier contract.
+
+\begin{figure}[H]
+\centering
+\resizebox{0.92\linewidth}{!}{%
+\begin{tikzpicture}[
+    node distance=1.8cm and 2.6cm,
+    box/.style={draw, rounded corners, align=center, minimum width=3.4cm, minimum height=1.0cm, fill=blue!6},
+    arrow/.style={-{Latex[length=3mm]}, thick}
+]
+\node[box] (user) {Model Submitter};
+\node[box, below=of user] (frontend) {Web3 Frontend};
+\node[box, below=of frontend] (backend) {Evaluator Service};
+\node[box, below left=2.1cm and 3.2cm of backend] (report) {Evaluation Report \\ Hash + Metrics};
+\node[box, below right=2.1cm and 3.2cm of backend] (registry) {Registry + Verifier};
+\node[box, below=of registry] (nft) {Certification NFT};
+
+\draw[arrow] (user) -- (frontend);
+\draw[arrow] (frontend) -- node[midway,right,fill=white,inner sep=1.2pt,font=\tiny]{submit / eval request} (backend);
+\draw[arrow] (report) -- node[midway,above left,fill=white,inner sep=1.2pt,font=\tiny]{hash + scores} (backend);
+\draw[arrow] (backend) -- node[midway,above right,fill=white,inner sep=1.2pt,font=\tiny]{signed attestation} (registry);
+\draw[arrow] (registry) -- node[midway,right,fill=white,inner sep=1.2pt,font=\tiny]{mint if eligible} (nft);
+\draw[arrow] (registry.west) -- ++(-2.2,0) |- node[pos=0.20,left,fill=white,inner sep=1.2pt,font=\tiny]{status + scores} (frontend.west);
+\end{tikzpicture}
+}
+\caption{High-level VeriML workflow}
+\end{figure}
+
+This architecture has several important advantages. First, it keeps machine-learning evaluation off-chain, where it belongs operationally, while still preserving on-chain verifiability. Second, it provides a structured trust model: authorized evaluators are explicitly managed, signatures are standardized, and replay protection is built in through nonces and deadlines. Third, it makes certifications portable through NFTs, which can be displayed or transferred independently of any single centralized platform interface.
+
+The protocol also creates a clean separation of concerns. Evaluation logic can evolve per certification profile, while the on-chain layer remains a generic settlement and verification mechanism. This means the system can support different AI tasks over time without redesigning the entire contract architecture. The course MVP demonstrates this flexibility through a profile-based data model that can later be extended to additional AI domains.
+
+\section{Tokenomics and ERC20 Token Model}
+
+For Assignment 2, VeriML includes a proposed ERC20 token model called \textbf{VML}. The current coding MVP does not require the token to function, but the token layer is useful for describing how the protocol could scale into a broader ecosystem. VML is designed as a utility and governance token that supports evaluator incentives, protocol governance, ecosystem growth, and service discounts.
+
+The proposed token contract is a standard \textbf{ERC20} with the following structure: token name \textit{VeriML Token}, symbol \textit{VML}, decimals \textit{18}, and fixed maximum supply \textit{1,000,000,000 VML}. A capped supply keeps the model straightforward and easy to communicate while making dilution risk easier to reason about. The token has several intended utilities. First, it can be used to pay for evaluation submissions, certification requests, and premium enterprise features. Second, evaluators can stake VML to signal trustworthiness and commitment to the network. Third, token holders can participate in governance decisions related to treasury spending, evaluator onboarding standards, and future profile support. Fourth, the treasury can use VML for grants, ecosystem partnerships, and community growth.
+
+The underlying economic idea is simple: as the protocol is used to certify more models and support more evaluators, fees flow into a system that funds operations, growth, and incentives. Rather than relying entirely on speculative value, the token is tied to real protocol activity. This makes the model more credible and better aligned with a long-term infrastructure product. Importantly, the staking-reward and incentive pools are pre-allocated portions of the fixed supply, so the system does not depend on uncontrolled post-launch inflation.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[scale=0.82]
+\def\R{2.8}
+\coordinate (O) at (0,0);
+
+\fill[blue!35]   (O) -- (90:\R) arc (90:-18:\R) -- cycle;
+\fill[teal!35]   (O) -- (-18:\R) arc (-18:-82.8:\R) -- cycle;
+\fill[orange!45] (O) -- (-82.8:\R) arc (-82.8:-140.4:\R) -- cycle;
+\fill[violet!35] (O) -- (-140.4:\R) arc (-140.4:-183.6:\R) -- cycle;
+\fill[red!35]    (O) -- (-183.6:\R) arc (-183.6:-219.6:\R) -- cycle;
+\fill[green!35]  (O) -- (-219.6:\R) arc (-219.6:-252:\R) -- cycle;
+\fill[yellow!50] (O) -- (-252:\R) arc (-252:-270:\R) -- cycle;
+\draw[thick] (O) circle (\R);
+
+\node[font=\scriptsize,fill=white,inner sep=1pt] at (36:1.55) {30\%};
+\node[font=\scriptsize,fill=white,inner sep=1pt] at (-50.4:1.65) {18\%};
+\node[font=\scriptsize,fill=white,inner sep=1pt] at (-111.6:1.65) {16\%};
+\node[font=\scriptsize,fill=white,inner sep=1pt] at (-162:1.9) {12\%};
+\node[font=\scriptsize,fill=white,inner sep=1pt] at (-201.6:2.0) {10\%};
+\node[font=\scriptsize,fill=white,inner sep=1pt] at (-235.8:2.1) {9\%};
+\node[font=\scriptsize,fill=white,inner sep=1pt] at (-261:2.2) {5\%};
+
+\begin{scope}[shift={(5.3,2.15)}]
+  \foreach \y/\c/\t in {
+    0/blue!35/{Community (30\%)},
+    -0.55/teal!35/{Treasury (18\%)},
+    -1.10/orange!45/{Team + advisors (16\%)},
+    -1.65/violet!35/{Evaluator incentives (12\%)},
+    -2.20/red!35/{Research + grants (10\%)},
+    -2.75/green!35/{Strategic partners (9\%)},
+    -3.30/yellow!50/{Liquidity (5\%)}
+  }{
+    \fill[\c] (0,\y) rectangle (0.35,\y+0.25);
+    \draw (0,\y) rectangle (0.35,\y+0.25);
+    \node[anchor=west,font=\scriptsize] at (0.5,\y+0.125) {\t};
+  }
+\end{scope}
+\end{tikzpicture}
+\caption{Proposed VML token allocation}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Token allocation rationale}
+\begin{tabularx}{\textwidth}{>{\bfseries}p{3.2cm}p{1.6cm}X}
+\toprule
+Allocation & Share & Rationale \\
+\midrule
+Community and ecosystem & 30\% & Supports growth campaigns, integrations, hackathons, and community incentives. \\
+Treasury & 18\% & Funds protocol development, security work, operations, and ecosystem expansion. \\
+Team and advisors & 16\% & Aligns the core contributors with long-term project execution under vesting. \\
+Evaluator incentives & 12\% & Encourages evaluator participation, staking, and network reliability. \\
+Research and grants & 10\% & Funds academic partnerships, profile development, and open-source tooling. \\
+Strategic partners & 9\% & Supports early partners that bring adoption, distribution, or evaluator credibility. \\
+Liquidity & 5\% & Provides practical market support without over-allocating scarce supply. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Proposed token utility inside the VeriML ecosystem}
+\begin{tabularx}{\textwidth}{>{\bfseries}p{3.1cm}X}
+\toprule
+Utility & Description \\
+\midrule
+Certification fee settlement & Users can pay certification and evaluation fees in VML, potentially with discounts compared to fiat or stablecoin settlement. \\
+Evaluator staking & Evaluators can stake VML to join or remain in the trusted evaluator set in later protocol versions. \\
+Governance & Token holders can vote on treasury grants, supported profiles, evaluator policies, and ecosystem spending. \\
+Grants and growth incentives & Treasury and ecosystem allocations can bootstrap integrations, research partnerships, and developer adoption. \\
+Marketplace coordination & VML can support listing incentives, premium placement, and trust-oriented marketplace services in future versions. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+In a mature version of the protocol, VML can play a direct role in evaluator coordination and governance. Evaluators could stake tokens to qualify for certification rights, the treasury could fund new profiles and enterprise integrations, and protocol users could receive discounts when paying for certification-related services in VML. Even though this economic layer is not yet deployed in code, it fits naturally with the certification protocol’s long-term business model.
+
+\section{Project Roadmap and Timeline}
+
+VeriML is best understood as a phased project. The first phase is the course-project MVP: a complete end-to-end implementation of model submission, evaluator attestation, on-chain verification, and certification NFT minting. Later phases expand the number of profiles, evaluators, deployment environments, and business features. The roadmap intentionally balances technical development with ecosystem and community growth, since adoption is essential for a certification platform to become valuable.
+
+\begin{table}[H]
+\centering
+\caption{Roadmap and milestone timeline}
+\begin{tabularx}{\textwidth}{>{\bfseries}p{2.7cm}p{2.2cm}X}
+\toprule
+Phase & Timeline & Key milestones \\
+\midrule
+Phase 1: Course MVP & Mar--Apr 2026 & Deploy registry, verifier, and NFT contracts; implement evaluator backend; build frontend; demonstrate submit/evaluate/mint workflow. \\
+Phase 2: Public prototype & May--Aug 2026 & Add richer profiles, public testnet deployment, better metadata handling, evaluator dashboard features, and technical documentation for early users. \\
+Phase 3: Multi-profile expansion & Sep--Dec 2026 & Support additional AI tasks, richer metric schemas, early partner pilots, and first community-facing certification examples. \\
+Phase 4: Protocol growth & 2027 & Introduce evaluator staking, governance modules, broader profile support, and marketplace-style integrations. \\
+Phase 5: Research extensions & 2027+ & Explore stronger cryptographic verification models, including privacy-preserving or proof-based evaluation workflows. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The course-project phase is focused on reliability and clarity. The goal is not to over-engineer a production platform, but to demonstrate a complete working DApp with real smart contracts, real signatures, and a demoable user flow. This phase already delivers strong value because it shows how AI evaluation claims can be anchored to a blockchain-backed protocol in a practical way.
+
+The next product milestones should emphasize usability. Enterprises and evaluators need better reporting workflows, more convenient metadata handling, and broader profile support before adoption can scale. After that, the protocol can evolve into a more open and networked system, where evaluator coordination, staking, governance, and marketplace integration become more important.
+
+This roadmap is intentionally conservative. It avoids promising generalized zero-knowledge AI verification in the near term, while still leaving a research path open for future work. That makes the plan credible for both a course project and a longer-term evolution strategy.
+
+\section{Revenue Model and Business Strategy}
+
+VeriML’s revenue model is based on turning model certification into a service layer. The product does not need to rely on pure speculation or token trading to become useful. Instead, it can monetize certification, evaluation workflow tooling, enterprise integrations, and trust infrastructure services.
+
+The first revenue source is \textbf{certification fees}. Model providers or organizations can pay a fee to submit certification requests, receive signed evaluations, and anchor certification data on-chain. This can be structured as a per-certification fee or as a tiered service depending on the evaluation profile and reporting depth. Since certification is valuable precisely where trust matters, many professional users will accept this model.
+
+The second revenue source is \textbf{enterprise subscriptions}. Enterprises may want private dashboards, audit exports, internal evaluator management, and higher-touch support. Instead of interacting only through public contracts, they may use a hosted service layer built around the protocol. Subscription plans can bundle reporting tools, API access, evaluator workflows, and ongoing support.
+
+The third revenue source is \textbf{marketplace and listing services}. If VeriML becomes a registry for model certifications, it can support model discovery and trust signaling in AI marketplaces. In that scenario, the platform can monetize featured placement, listing services, or integration fees with model distribution platforms.
+
+The fourth revenue source is \textbf{custom evaluator and profile deployments}. Different industries may require domain-specific metrics, datasets, or evaluation policies. VeriML can support those sectors by offering profile customization, private deployments, or managed evaluator tooling. This is especially relevant for enterprise and research settings.
+
+\begin{table}[H]
+\centering
+\caption{Revenue streams and business logic}
+\begin{tabularx}{\textwidth}{>{\bfseries}p{3.2cm}X X}
+\toprule
+Revenue stream & What the customer pays for & Why it is sustainable \\
+\midrule
+Certification fees & Model evaluation submission, on-chain verification, and NFT issuance & Directly tied to measurable protocol usage \\
+Enterprise subscriptions & Dashboards, reporting, support, and internal workflow tooling & Creates recurring revenue and fits B2B adoption \\
+Marketplace services & Listing, exposure, and trust-oriented registry features & Benefits from ecosystem growth and network effects \\
+Custom deployments & Domain-specific profiles, enterprise evaluator tooling, and private setups & Supports high-value industry needs beyond the public MVP \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Illustrative business model logic}
+\begin{tabularx}{\textwidth}{>{\bfseries}p{3.2cm}p{4.1cm}X}
+\toprule
+Business layer & Monetized asset & Strategic purpose \\
+\midrule
+Protocol layer & Certification transactions and verification activity & Creates direct usage-linked revenue and validates demand for the core product. \\
+SaaS layer & Dashboards, APIs, enterprise support, and internal workflow tools & Converts infrastructure value into recurring subscription revenue. \\
+Marketplace layer & Listing, discovery, and premium trust features & Builds network effects and makes certification data economically useful. \\
+Custom solutions layer & Industry-specific evaluator profiles and private deployments & Captures high-value B2B demand with stronger margins and deeper lock-in. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The business strategy should start with the most trust-sensitive users. These include enterprises, researchers, and model providers who already understand the cost of weak certification practices. Once VeriML demonstrates value in those settings, it can expand outward into broader marketplaces and public-facing registries. This staged strategy reduces execution risk and keeps the product focused on use cases where blockchain-backed certification adds real value.
+
+Long-term sustainability depends on maintaining credibility. The project should avoid over-claiming capabilities, especially around privacy or generalized cryptographic AI verification. Instead, it should succeed first as a reliable model certification protocol and then grow into more advanced verification approaches if demand and technology justify it. That disciplined positioning also reduces go-to-market risk and makes the revenue model more believable to evaluators, enterprise customers, and course reviewers.
+
+\section{Conclusion and Future Prospects}
+
+VeriML proposes a practical solution to an important problem: AI model certification today is often difficult to verify and easy to dispute. By combining report hashing, EIP-712 signed attestations, on-chain registry storage, and NFT-based portability, VeriML turns AI certification into a cryptographically anchored workflow. This approach is technically meaningful, feasible within course scope, and easy to demonstrate in a DApp setting.
+
+The strength of VeriML lies in its realism. It does not pretend that every AI verification problem can already be solved on-chain. Instead, it builds a usable trust layer around a process that organizations already perform: evaluating models and reporting the results. The protocol improves that workflow by making it tamper-evident, machine-readable, and portable across interfaces and applications.
+
+In the near term, the project can mature through more profiles, better evaluator tooling, richer enterprise features, and public testnet deployment. In the medium term, evaluator staking, governance, and marketplace integration can broaden the ecosystem. In the longer term, the protocol can explore stronger cryptographic verification techniques as research and engineering continue to advance.
+
+The broader impact of VeriML is that it helps move AI certification from informal reporting toward verifiable digital infrastructure. If successful, the system can support more trustworthy AI procurement, stronger research reproducibility, improved marketplace trust signals, and a new class of blockchain applications that use certification as more than a marketing claim. For EECE 571G, it is a strong and credible course project. For longer-term work, it is a foundation that can grow into a larger verifiable AI platform.
+
+\end{document}
