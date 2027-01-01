@@ -5,3 +5,19 @@ typechain-types
 dist
 .env
 .DS_Store
+__pycache__/
+
+# Written by `npm run deploy` (contract addresses and machine-specific paths)
+backend/config.local.json
+frontend/config.local.json
+
+# LaTeX build outputs
+*.aux
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.toc
+*.nav
+*.snm
+*.synctex.gz
